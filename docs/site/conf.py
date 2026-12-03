@@ -43,7 +43,9 @@ html_short_title = "lawkeep"
 html_baseurl = "https://lawkeep.github.io/lawkeep/"
 html_copy_source = False  # the Markdown copies below replace Sphinx's _sources/
 html_show_sourcelink = False
-html_static_path: list[str] = []
+html_static_path: list[str] = ["_static"]
+html_logo = "_static/lawkeep-mark.svg"
+html_favicon = "_static/lawkeep-mark.svg"
 html_theme_options: dict[str, Any] = {
     "source_repository": "https://github.com/lawkeep/lawkeep/",
     "source_branch": "main",

@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="_static/lawkeep-mark.svg" alt="lawkeep logo" width="96">
+</p>
+
 # lawkeep
 
 **Only review what your laws don't protect.**
