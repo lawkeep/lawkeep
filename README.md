@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="https://raw.githubusercontent.com/lawkeep/lawkeep/main/docs/site/_static/lawkeep-logo.svg" alt="lawkeep logo: an open-book shield with a green checkmark" width="200">
+</p>
+
 # lawkeep
 
 [![PyPI](https://img.shields.io/pypi/v/lawkeep)](https://pypi.org/project/lawkeep/)

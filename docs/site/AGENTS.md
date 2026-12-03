@@ -8,6 +8,11 @@ wording (never "proven" below L4; say what is untested).
 - `conf.py`: Sphinx settings, plus a `build-finished` hook that writes every page next to its HTML
   as plain Markdown (`concepts/laws.md`), with `{include}`/`{literalinclude}` expanded, toctrees
   removed and `:::{note}`-style admonitions turned into blockquotes. `llms.txt` links to those copies.
+- `_static/`: copied verbatim into the built site and published. `lawkeep-logo.svg` is the full
+  lockup (README and PyPI); `lawkeep-mark.svg` is the icon-only crop used for `html_logo` (the
+  sidebar) and `html_favicon`; `social-preview.png` is the 1280x640 GitHub social preview (uploaded
+  in the repository settings, not by the build). No `AGENTS.md` here: everything in this folder is
+  published.
 - `index.md` (home, holds the toctrees that make the sidebar), `getting-started.md`, `faq.md`
   (FAQ and known limits), `changelog.md` (includes the root `CHANGELOG.md`).
 - `concepts/`, `guides/`, `agents/`, `writing-laws/`, `reference/`, `contributing/`: one page per

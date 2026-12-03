@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024" role="img" aria-labelledby="title desc">
+  <title id="title">Lawkeep logo</title>
+  <desc id="desc">An open-book shield with a bright green checkmark, representing protected rules and verified changes.</desc>
+  <defs>
+    <linearGradient id="ivory" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFF9ED"/>
+      <stop offset="1" stop-color="#EDE5D7"/>
+    </linearGradient>
+    <linearGradient id="lime" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#B8FF62"/>
+      <stop offset="1" stop-color="#79E83D"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" fill="#080D1B"/>
+
+  <!-- Open pages forming a protective shield -->
+  <g fill="url(#ivory)">
+    <!-- upper spread -->
+    <path d="M371 226 L500 286 Q512 292 524 286 L653 226 L653 266 L532 323 Q520 329 512 340 Q504 329 492 323 L371 266 Z"/>
+    <!-- left page and lower-left shield wall -->
+    <path d="M322 274 L477 342 Q505 354 505 382 L505 497 L470 475 L470 390 Q470 374 455 367 L364 327 L364 423 Q364 465 398 486 L512 554 L512 599 L376 519 Q322 488 322 428 Z"/>
+    <!-- right page and lower-right shield wall -->
+    <path d="M702 274 L547 342 Q519 354 519 382 L519 391 Q519 372 540 362 L660 309 L660 423 Q660 465 626 486 L512 554 L512 599 L648 519 Q702 488 702 428 Z"/>
+  </g>
+  <!-- checkmark: verified rule / approved change -->
+  <path d="M535 437 L593 493 L704 376 L704 430 L593 541 L535 485 Z" fill="url(#lime)"/>
+
+  <!-- Wordmark -->
+  <text x="512" y="752" text-anchor="middle" fill="url(#ivory)" font-family="Inter, Avenir Next, Montserrat, Arial, sans-serif" font-size="154" font-weight="700" letter-spacing="-7">lawkeep</text>
+</svg>
