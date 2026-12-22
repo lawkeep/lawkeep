@@ -393,11 +393,12 @@ runs:
         set -uo pipefail
         body=$(jq -Rs '{body: .}' < "$BODY_FILE")
         existing=$(gh api --paginate "repos/$REPO/issues/$PR/comments" \
-          --jq '[.[] | select(.body | contains("<!-- lawkeep-report -->"))][0].id // empty' 2>/dev/null | head -n1)
+          --jq '[.[] | select(.body | contains("<!-- lawkeep-report -->"))][0].id // empty' 2>/dev/null | head -n1) || existing=""
+        url=""
         if [ -n "$existing" ]; then
-          url=$(echo "$body" | gh api --method PATCH "repos/$REPO/issues/comments/$existing" --input - --jq .html_url)
+          url=$(echo "$body" | gh api --method PATCH "repos/$REPO/issues/comments/$existing" --input - --jq .html_url) || url=""
         else
-          url=$(echo "$body" | gh api --method POST "repos/$REPO/issues/$PR/comments" --input - --jq .html_url)
+          url=$(echo "$body" | gh api --method POST "repos/$REPO/issues/$PR/comments" --input - --jq .html_url) || url=""
         fi
         if [ -z "${url:-}" ]; then
           echo "::warning title=lawkeep::Could not post the pull-request comment (the token may be read-only, for example on a pull request from a fork). The report is in the job summary."
