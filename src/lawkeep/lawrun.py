@@ -240,14 +240,19 @@ def run_capture(
     """Start ``argv``, send ``request`` (JSON) on its stdin and collect its output and results.
 
     The results channel is a pipe whose number is added to the request as ``results_fd``
-    (POSIX), or else ``results_file`` (added as ``results_file``). Raises OSError when the
-    process cannot start. On timeout the child is killed and ``timed_out`` is set; whatever
-    it wrote to the channel until then is kept.
+    (POSIX), or else ``results_file`` (added as ``results_file``). Raises ValueError when
+    neither is available and OSError when the process cannot start. On timeout the child is
+    killed and ``timed_out`` is set; whatever it wrote to the channel until then is kept.
     """
     read_fd = write_fd = None
     pass_fds: tuple[int, ...] = ()
     request = dict(request)
-    if pipe_supported():
+    use_pipe = pipe_supported()
+    if not use_pipe and results_file is None:
+        raise ValueError(
+            "No results channel is available: pipes are unsupported and no results_file was given."
+        )
+    if use_pipe:
         read_fd, write_fd = os.pipe()
         request["results_fd"] = write_fd
         pass_fds = (write_fd,)

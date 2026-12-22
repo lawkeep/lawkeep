@@ -520,7 +520,7 @@ commit):
   `pytest_args` for pytest modes (`lawrun.pytest_args`: `-c <empty ini> --rootdir=<root>
   --noconftest --import-mode=importlib --continue-on-collection-errors -p no:cacheprovider -q`,
   then `-p` per plugin, the extra options and the targets), and `results_fd` (POSIX) or
-  `results_file` (elsewhere, untested).
+  `results_file` (elsewhere, tested).
 - Results: JSON lines on an inherited pipe whose number is only in the request, never in the
   environment; read by a thread as they arrive, so a run killed at its time limit keeps its
   partial records. The child closes the pipe when its handler returns; the gate closes it right
