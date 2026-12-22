@@ -9,9 +9,10 @@ This module turns that text into words where it can do so safely:
 Generic rules, nothing project-specific: the wording comes from the names of the input and
 its fields. Amounts are shown as money (``$0.25``) only when the name suggests money (price,
 amount, total, fee, ...). ``None`` becomes "none" / "no <field>"; objects built with keyword
-arguments become "a <name> with <field> <value>, ..."; tuples and lists of objects are broken
-into numbered parts. Anything else returns ``None`` so the caller shows the raw text. Nothing
-is ever executed: the text is only parsed with :mod:`ast`.
+arguments become "a <name> with <field> <value>, ..."; ``timedelta`` calls become plain
+durations ("1 hour 30 minutes"); tuples and lists of objects are broken into numbered parts.
+Anything else returns ``None`` so the caller shows the raw text. Nothing is ever executed: the
+text is only parsed with :mod:`ast`.
 """
 
 from __future__ import annotations
@@ -67,6 +68,41 @@ class _Unsure(Exception):
     pass
 
 
+_DURATIONS = (
+    ("weeks", 7 * 24 * 60 * 60),
+    ("days", 24 * 60 * 60),
+    ("hours", 60 * 60),
+    ("minutes", 60),
+    ("seconds", 1),
+)
+_DURATION_FACTORS = dict(_DURATIONS)
+
+
+def _duration(node: ast.Call) -> str:
+    if node.args:
+        raise _Unsure
+    total = 0
+    for kw in node.keywords:
+        if kw.arg is None or kw.arg not in _DURATION_FACTORS:
+            raise _Unsure
+        value = kw.value
+        if (
+            not isinstance(value, ast.Constant)
+            or not isinstance(value.value, int)
+            or isinstance(value.value, bool)
+        ):
+            raise _Unsure
+        total += value.value * _DURATION_FACTORS[kw.arg]
+    if total == 0:
+        return "0 seconds"
+    parts: list[str] = []
+    for unit, factor in _DURATIONS:
+        count, total = divmod(total, factor)
+        if count:
+            parts.append(f"{count} {unit[:-1] if count == 1 else unit}")
+    return " ".join(parts)
+
+
 def _value(name: str, node: ast.AST, src: str) -> str:
     money = is_money(name)
     if isinstance(node, ast.Constant):
@@ -89,6 +125,8 @@ def _value(name: str, node: ast.AST, src: str) -> str:
         fname = func.id if isinstance(func, ast.Name) else getattr(func, "attr", "")
         if not fname:
             raise _Unsure
+        if fname == "timedelta":
+            return _duration(node)
         if fname in ("Decimal", "Fraction") and len(node.args) == 1 and not node.keywords:
             arg = node.args[0]
             if isinstance(arg, ast.Constant) and isinstance(arg.value, (str, int)):

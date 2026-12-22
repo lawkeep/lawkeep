@@ -461,6 +461,26 @@ def test_readable_values_in_words():
     assert readable.inline({"slot": "Slot(OPENING, OPENING)"}) == "slot=Slot(OPENING, OPENING)"
 
 
+def test_readable_durations_in_words():
+    from lawkeep import readable
+
+    d = readable.describe
+    assert d("wait", "timedelta(seconds=5400)") == "1 hour 30 minutes"
+    assert d("wait", "datetime.timedelta(days=2, seconds=30)") == "2 days 30 seconds"
+    assert d("wait", "timedelta(days=1)") == "1 day"
+    assert d("wait", "timedelta(seconds=1)") == "1 second"
+    assert d("wait", "timedelta(seconds=0)") == "0 seconds"
+    assert d("wait", "timedelta(minutes=90)") == "1 hour 30 minutes"
+    assert d("wait", "timedelta(weeks=1, days=1)") == "1 week 1 day"
+    assert d("wait", "timedelta(days=14)") == "2 weeks"
+    # unsure -> None, so the caller shows the raw text
+    assert d("wait", "timedelta(days=-1)") is None
+    assert d("wait", "timedelta(0)") is None
+    assert d("wait", "timedelta(days=1.5)") is None
+    assert d("wait", "timedelta(microseconds=500)") is None
+    assert d("wait", "timedelta(days=1, milliseconds=2)") is None
+
+
 @pytest.mark.parametrize("width", [80, 60])
 def test_example_table_is_one_line_per_example(width):
     rows = [

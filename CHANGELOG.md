@@ -10,6 +10,8 @@ versions). While lawkeep is 0.x, a minor version may change behaviour.
 
 ### Added
 
+- Plain-word durations for `timedelta` inputs in example tables (for example `timedelta(seconds=5400)`
+  shows as "1 hour 30 minutes").
 - A logo for the project: an open-book shield with a bright green checkmark. It is used in the
   README and on PyPI (the full lockup), as the docs website's sidebar logo and favicon (the
   icon-only mark), and as the GitHub social preview (`1280x640`). The assets live in
