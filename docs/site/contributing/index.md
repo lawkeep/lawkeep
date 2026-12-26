@@ -47,7 +47,7 @@ uv run lawkeep check          # lawkeep checks its own laws
 
 The site is built with Sphinx, the Furo theme and MyST Markdown from `docs/site/` in the repository.
 Four reference files are generated from lawkeep's code by `scripts/build_llms_docs.py`. To build it
-locally:
+locally (Python 3.13 or newer, which `uv` picks by default in this repository):
 
 ```bash
 uv sync --group docs

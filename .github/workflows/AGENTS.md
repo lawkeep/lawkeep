@@ -64,6 +64,12 @@ CI for the lawkeep repository itself (see `README.md` here for the table).
   Pages must be set to "GitHub Actions" in the repository settings.
 - The required status checks on `main` (ruleset) use the job names as GitHub shows them: renaming
   a job in `ci.yml`, `pr-title.yml` or `dependency-review.yml` means updating the ruleset too.
+- **Actions are pinned to a full commit SHA** with the exact version in a comment
+  (`uses: actions/checkout@<sha> # v7.0.1`): a tag can be moved to other code, a commit cannot.
+  Dependabot updates the SHA and the comment together. When adding an action, use the commit the
+  release tag points to (`gh api repos/<owner>/<repo>/commits/<tag> --jq .sha`). Exceptions: the
+  protected `lawkeep.yml` (only a person changes it, through lawkeep) and `templates/` (examples
+  for users, which keep readable version tags).
 - `templates/`: workflows for users to copy (GitHub does not run files in sub-folders; see
   `templates/AGENTS.md`). `lawkeep init --ci` installs its own copy from
   `src/lawkeep/adapters/templates/lawkeep-workflow.yml`.
