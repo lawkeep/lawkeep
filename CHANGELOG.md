@@ -51,6 +51,12 @@ versions). While lawkeep is 0.x, a minor version may change behaviour.
 
 ### Changed
 
+- The workflows lawkeep gives users now use actions that run on Node 24 instead of the
+  deprecated Node 20: `lawkeep init --ci` writes `actions/checkout@v7` (was `@v4`), and the
+  copy-me templates in `.github/workflows/templates/` use `actions/checkout@v7` and
+  `actions/upload-artifact@v7` (was `@v4`). The README, the CI guide, the action's usage comment
+  and `llms-full.txt` show the same versions. Existing workflows keep working; update the
+  `uses:` lines by hand to stop GitHub's Node 20 deprecation warning.
 - `check --law` now suggests the closest law id when an id is mistyped.
 - CI on pull requests runs only what the change touches: a first job (`changes`) lists the
   changed files; the tests (Python 3.10, 3.12, 3.13), both example projects through the gate and

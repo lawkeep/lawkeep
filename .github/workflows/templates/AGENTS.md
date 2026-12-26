@@ -14,5 +14,11 @@ defined in the root `action.yml`. `lawkeep init --ci` does NOT copy these: it in
 `src/lawkeep/adapters/templates/lawkeep-workflow.yml` (one file with PR, push and nightly
 triggers). Keep the two in line when you change the action's inputs.
 
+Action versions: use the same major versions of `actions/checkout` and `actions/upload-artifact`
+as this repository's own workflows (Node 24 since issue #20), and keep `src/lawkeep/adapters/
+templates/lawkeep-workflow.yml`, the README, `docs/site/guides/ci.md`, the usage comment in
+`action.yml` and `scripts/llms-full.txt.template` in line (then rerun
+`scripts/build_llms_docs.py`). Dependabot does not update files in this sub-folder.
+
 Test: no test reads these files (the adapters template's inputs are checked by
 `tests/test_adapters_init.py`); compare the `with:` keys against `action.yml` by hand.

@@ -3221,7 +3221,6 @@ fast-moving alpha; fix them when you touch the area.
 | `docs/onboarding.md` fake-agent list | missing the newer modes | update the HTML source, then regenerate |
 | `.github/workflows/AGENTS.md` vs `AGENTS.md` | `docs site` is described as required in one place and not required in another | check the live ruleset and make the docs agree |
 | v0.2 issues (#5, #6, #8) | point to `docs/guide/recipes.md`, which was folded into `docs/site/` and removed | update the pointers when you work on them |
-| `.github/workflows/templates/` | user templates still say `actions/checkout@v4` while CI uses newer actions | update in the Node 20 migration (issue #20) |
 
 None of these change the product's behaviour. They are good first tasks and good ways to learn
 the docs pipeline.

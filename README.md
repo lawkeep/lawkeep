@@ -212,7 +212,7 @@ jobs:
   laws:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { fetch-depth: 0 }
       - uses: lawkeep/lawkeep@v0   # newest 0.x release; or pin an exact one: @v0.1.0
 ```

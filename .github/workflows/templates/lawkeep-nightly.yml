@@ -21,7 +21,7 @@ jobs:
   deep:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - id: lawkeep
         uses: lawkeep/lawkeep@v0 # newest 0.x release; pin @v0.1.0 (or a SHA) for an exact one
         with:
@@ -29,7 +29,7 @@ jobs:
           comment: "false"
           fail-on-broken-laws: "true"
       - if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: lawkeep-nightly
           path: |
