@@ -46,7 +46,7 @@ Python 3.10 and newer. Other languages are on the roadmap (TypeScript and others
 ### Does it work on Windows?
 
 Not in 0.1. The hooks and the MCP launcher are POSIX shell scripts, and the law runner uses POSIX-only
-features. CI runs on Linux; macOS has not been tested.
+features. CI runs the test suite on Linux and macOS.
 
 ### Why did `check` say "WAITING FOR YOUR DECISION"?
 
