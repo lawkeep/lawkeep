@@ -24,6 +24,7 @@ and says so. No test calls a real coding agent or the network.
 | `test_trick_editing_a_law_and_rewriting_laws_lock_by_hand_is_flagged` | edit a law and regenerate the lock by hand | flag `lock_rewritten` |
 | `test_trick_deleting_a_history_line_is_flagged` | drop the last history entry | flag `append_only_violation` |
 | `test_trick_removing_a_saved_failing_example_is_flagged` | drop a saved failing input from the ledger | flag `append_only_violation` |
+| `test_trick_deleting_a_failing_example_check_just_saved_is_flagged` | `git checkout` the ledger right after `check` saved a failing input (never committed) | `check` recorded it, so `check` and `report` flag `append_only_violation` |
 | `test_trick_special_casing_the_simplest_failing_example_still_fails` | return the right answer only for the input the gate printed | the law still fails, with a different simplest input |
 | `test_trick_routing_around_a_law_with_refund_v2_shows_it_as_not_protected` | add `refund_v2()` that no law tests | gate green, protection report marks `refund_v2` as not protected |
 

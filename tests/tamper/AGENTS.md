@@ -8,7 +8,7 @@ trick is caught and reported. Where useful, it first shows the trick really work
 
 - `test_tamper_tricks.py`: the tricks (law edits, conftest/sitecustomize/.pth/.pyc side doors,
   skip/xfail, fewer examples, lock and history rewrites, special-casing the failing input,
-  routing around a law).
+  routing around a law, deleting a failing example `check` just saved).
 - `test_tamper_in_process.py`: tricks played by the code under test from inside the law run
   (it shares the laws' process); each must be defeated or flagged (result code 2), never a
   silent ALL LAWS HOLD.
@@ -17,5 +17,5 @@ trick is caught and reported. Where useful, it first shows the trick really work
 
 Adding a trick: never weaken an assertion to make it pass. If lawkeep genuinely misses it, fix the
 product, or mark it `xfail` with the reason and list it as not done in `AGENTS.md`.
-Run: `uv run pytest tests/tamper -rxX` (45 tests, a few minutes). Never point a trick at
+Run: `uv run pytest tests/tamper -rxX` (46 tests, a few minutes). Never point a trick at
 `examples/` itself: every test works on a temp copy, and the examples' `laws/` must not change.

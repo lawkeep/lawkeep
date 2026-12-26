@@ -23,7 +23,7 @@ After changing a command's options or `HELP`, run `uv run python scripts/build_l
 `docs/llms-full.txt` lists every option from the live parsers (CI fails when it is stale).
 Show `cfg.warnings`. Never prompt in `--json` mode or without a terminal: return 2 (waiting) instead.
 
-Gotchas: `approve` is the only command that records a person's yes; `propose` refuses while
+Gotchas: `check` writes only when it saved new failing examples: the ledger lines plus one `add_example` history line and a refreshed `laws.lock` (`_record_saved_examples`; skipped with a note and `saved_examples.status = "not_recorded"` when `_why_not_record` finds missing lines, an unrecorded change or a hand-written lock; a `waiting` entry with `add_example = "ask"`); a run that saves nothing writes nothing. `approve` is the only command that records a person's yes; `propose` refuses while
 `laws.lock` shows an unrecorded change; `draft` never leaves the agent's edits to approved files
 in place: `draft_edits` puts them back and parks them as waiting proposals (shared parking code:
 `propose.park_proposal`; `apply_proposal` writes `whole_file` proposals byte for byte), and
@@ -34,7 +34,7 @@ approvals, and the batch never takes anything `_is_weakening`, unrecorded or unc
 writes and project code. Agent hooks (`hook pre-tool-use`) always exit 0 because
 exit 2 means "block" to agents.
 
-Tests: `tests/test_gate_check_cli.py`, `test_report_cli.py`, `test_lifecycle_flow.py`,
+Tests: `tests/test_gate_check_cli.py`, `test_gate_saved_examples_record.py`, `test_report_cli.py`, `test_lifecycle_flow.py`,
 `test_lifecycle_draft_edits.py`, `test_lifecycle_waiting_list.py` (park and keep going, the one
 waiting list, the batch, confirm/undo),
 `test_lifecycle_review_fixes.py`, `test_adapters_init.py`, `test_adapters_hook.py`,

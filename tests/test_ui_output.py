@@ -305,8 +305,11 @@ def test_check_text_is_plain_and_json_is_unchanged(tmp_path, capsys, monkeypatch
         "waiting_for_person",
         "person_present",
         "person_present_reason",
+        # additive (2026-12-26, issue #19): failing examples saved and recorded by this run
+        "saved_examples",
     ]
     assert data["summary"] == "ALL LAWS HOLD (3 of 3)"
+    assert data["saved_examples"] is None
     assert data["waiting_for_person"]["count"] == 0
     assert set(data["laws"][0]) == {
         "law_id",

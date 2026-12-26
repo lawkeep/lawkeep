@@ -199,6 +199,8 @@ prefix_sha256 = "sha256:<64 hex>"
 
 `sentence` / `hash` are omitted when unknown. The lock is rewritten **only** by
 `history.record_change()` (and nothing else should call `lock.write_lock` in production code).
+`check` also goes through it when it saved new failing examples (section 4.4), so their lines are
+counted in `append_only."laws/failing_examples.jsonl"` right away.
 
 ### 4.3 `laws/history.jsonl` (`models.HistoryEntry`)
 
@@ -243,11 +245,22 @@ Append-only JSONL, one object per line, keys sorted, newline-terminated. Never r
 
 Rules: lines with `choices` are replayed for that law on every run (each law gets an in-memory
 Hypothesis database whose main key returns them; keyed by law id, so a saved failure survives
-edits to the law). Only `check` adds lines (`found_by="lawkeep"`) and it never touches
-`laws.lock`; the runner itself never writes the ledger (planted-bug and draft runs cannot pollute
-it). Deduplication is by `(law_id, choices)`. Lines without `choices` are shown but cannot be
-replayed (use `@example`). Known gap: lines added after the last lock write are protected only by
-git once committed (`lock.check_append_only` knows only the line count at lock time).
+edits to the law). Only `check` adds lines (`found_by="lawkeep"`); the runner itself never writes
+the ledger (planted-bug and draft runs cannot pollute it). Deduplication is by `(law_id, choices)`.
+Lines without `choices` are shown but cannot be replayed (use `@example`).
+
+Recording (decided 2026-12-26, issue #19): when `check` saved at least one new line, it records
+them with `history.record_change(action="add_example", actor="lawkeep", direction="stricter",
+permission_used="auto", law_id=<law ids, comma-separated>, details={laws, lines_added, file,
+profile, permission_key, evidence})`, which appends to the history and refreshes `laws.lock`, so a
+later deletion is an `append_only_violation` (`check`, `report`, CI). It does **not** record (the
+lines stay saved, a note says why, the result code is unchanged) when recorded lines are already
+missing, fingerprinted files differ from `laws.lock`, `laws.lock` is missing or does not match the
+history, or `record_change` refuses. With `add_example = "ask"` it appends a `waiting`
+`add_example` entry instead (the lock is refreshed when a person approves it). The outcome is in
+the check report's `saved_examples` (section 4.6). A run that saves nothing writes nothing. Lines
+appended by hand (or by an earlier run that could not record them) are protected only by git once
+committed (`lock.check_append_only` knows only the line count at lock time).
 
 ### 4.5 `.lawkeep/session.json`
 
@@ -261,7 +274,7 @@ Every top-level report has these keys first: `kind`, `schema_version` (=1), `exi
 
 | Command | Model | `kind` | extra keys |
 | --- | --- | --- | --- |
-| check | `CheckReport` | `check` | `profile`, `root`, `laws` [LawResult], `integrity` [IntegrityIssue], `waiting` [LawChange], `notes` [str], `started_at`, `duration_seconds`, `only_laws` [str] (the `--law` ids; empty = every law ran), `laws_known` (int or null), `waiting_for_person` {WaitingList}, `person_present` (bool), `person_present_reason` (str) |
+| check | `CheckReport` | `check` | `profile`, `root`, `laws` [LawResult], `integrity` [IntegrityIssue], `waiting` [LawChange], `notes` [str], `started_at`, `duration_seconds`, `only_laws` [str] (the `--law` ids; empty = every law ran), `laws_known` (int or null), `waiting_for_person` {WaitingList}, `person_present` (bool), `person_present_reason` (str), `saved_examples` (null, or {`saved` int, `laws` [str], `recorded` bool, `status` `recorded`\|`waiting`\|`not_recorded`, `history_id` str\|null, `permission` `auto`\|`ask`, `reason` str\|null}: failing examples this run saved and whether they were recorded in the history) |
 | strength | `StrengthReport` | `strength` | `mode` (`quick`\|`full`), `laws` [StrengthResult], `uncovered_functions` [str], `notes` |
 | report | `LawChangeReport` | `report` | `since`, `changes` [LawChange], `integrity` [IntegrityIssue], `protection` ProtectionReport\|null, `notes`, `waiting_for_person` {WaitingList}, `person_present`, `person_present_reason` |
 | (protection) | `ProtectionReport` | `protection` | `base_ref`, `functions` [ProtectionResult], `notes` |

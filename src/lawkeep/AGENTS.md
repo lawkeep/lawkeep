@@ -29,7 +29,7 @@ The lawkeep Python package (v0.1). `docs/ARCHITECTURE.md` is the code contract; 
   imports of declared pytest/Hypothesis dependencies quiet but always flags patching the runner,
   its private modules and skips, see `docs/PLAN.md` → Decisions 2026-12-26; known effects:
   pytest-plugin projects get errors for their own skips / `_pytest` imports in changed files,
-  #47; modules reached by a fixed string, `getattr` or other modules are not seen, #48), `ledger.py` (saved failing examples).
+  #47; modules reached by a fixed string, `getattr` or other modules are not seen, #48), `ledger.py` (saved failing examples; `commands/check.py` records the lines it saves through `history.record_change(action="add_example")` so deleting them is flagged, and skips the record, with a note, when that would accept an unrecorded change).
 - **Law lifecycle:** `direction.py` (stricter / same / looser / unclear by evidence, plus the static
   "limit moved" rule `bound_direction`; the evidence uses a fixed seed from the law id and both
   versions' source hashes and a fixed budget of 100 inputs), `permissions.py`,

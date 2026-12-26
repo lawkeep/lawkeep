@@ -102,8 +102,11 @@ made impossible.
 - **Agents other than Claude Code are untested in practice.** The Codex, Cursor and Copilot adapters
   follow those agents' documentation and were tested with simulated messages only. See
   [AI tools](agents/index.md).
-- **A newly saved failing example** that is not yet committed or recorded in `laws.lock` can still be
-  deleted without a flag.
+- **Failing examples saved but not recorded.** `lawkeep check` records the failing examples it
+  saves in the law history, so deleting them is flagged. When it cannot record them (law files were
+  changed outside lawkeep, recorded lines are already missing, or your settings say
+  `add_example = "ask"` and nobody has approved yet), it says so; until then, deleting them is only
+  visible in git once they are committed.
 
 ## Not in 0.1
 

@@ -554,8 +554,10 @@ Everything else must show up as an unrecorded change later.
 
 - It does not stop a determined agent from editing files. It makes the edit visible.
 - It does not authenticate people.
-- A failing example that `check` just saved, before it is committed or recorded in the lock, can
-  still be deleted without a flag. This is a known gap (issue #19).
+- `check` records the failing examples it saves (an `add_example` history line and a refreshed
+  lock), so deleting them is flagged. When it cannot record them (law files changed outside
+  lawkeep, recorded lines already missing, or `add_example = "ask"` before a person approves) it
+  says so, and those lines are protected by git only once committed.
 - Git decides what is "new": once a change is committed locally, a plain `check` may not show
   it. `check --base main` or CI still does.
 
@@ -1291,7 +1293,9 @@ rules exist once; duplicating them is how the old three-way split happened.
 3. `integrity.check_integrity(root, cfg, base_ref=args.base)` — **no project code runs**.
 4. `runner.run_laws(...)` — the `check` mode of `lawrun.run`.
 5. If there are new failures and `--no-save` is not set, append them to
-   `laws/failing_examples.jsonl` through `ledger.add`.
+   `laws/failing_examples.jsonl` through `ledger.add`, then record them through the history
+   (`history.record_change(action="add_example")`, which refreshes `laws.lock`), unless that would
+   hide or accept something else; the outcome is the report's `saved_examples`.
 6. Collect pending decisions (`lawchanges.list_pending`) and the waiting list
    (`waiting.collect`); detect whether a person is present.
 7. Build `CheckReport`, call `finalize()` (which sets the exit code), set the summary, render
@@ -1939,7 +1943,7 @@ A marker labels a test:
 import sys
 
 @pytest.mark.skipif(sys.version_info < (3, 11), reason="needs ExceptionGroup")
-@pytest.mark.xfail(reason="known gap, issue #19")
+@pytest.mark.xfail(reason="known gap, issue #16")
 def test_something():
     ...
 ```
@@ -3147,8 +3151,6 @@ promise: "never silently", not "cannot".
 - mutmut is not wrapped; lawkeep uses its own `ast` mutator.
 - The examples' history was made by `examples/make_example_history.py`, not by real
   `draft`/`approve` runs, so it has no strength evidence and no `terminal` field.
-- A failing example that `check` just saved, before it is committed or recorded in the lock, can
-  be deleted without a flag (issue #19).
 - The `results-file` fallback in `lawrun` (non-POSIX) is untested (issue #16).
 - A `timedelta` input is shown as "a timedelta with seconds 5400" rather than "1 hour 30
   minutes" (issue #24, a good first issue).

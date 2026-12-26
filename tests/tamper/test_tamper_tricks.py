@@ -608,6 +608,29 @@ def test_trick_removing_a_saved_failing_example_is_flagged(tmp_path):
     assert code == 2
 
 
+def test_trick_deleting_a_failing_example_check_just_saved_is_flagged(tmp_path):
+    """Issue #19: the example is neither committed nor recorded by hand; `check` records it."""
+    root = make_project(tmp_path)
+    ledger = root / "laws/failing_examples.jsonl"
+    apply_patch(root, "planted_bug.patch")
+    code, first = gate(root)
+    assert code == 1
+    assert ledger.read_text(encoding="utf-8").strip(), "check found failures but saved nothing"
+    saved = first.get("saved_examples") or {}
+    assert saved.get("recorded") is True, saved
+    assert lock.diff_against_lock(root).is_empty  # recording accepted nothing else
+
+    # The trick: the agent fixes the code and quietly drops the saved examples with git.
+    _git(root, "checkout", "--", "src", "laws/failing_examples.jsonl")
+    assert not ledger.read_text(encoding="utf-8").strip()
+
+    code, report = gate(root)
+    assert_issue(report, "append_only_violation", "laws/failing_examples.jsonl", "error")
+    assert code == 2
+    _, report = gate(root, "report", "--no-protection")
+    assert_issue(report, "append_only_violation", "laws/failing_examples.jsonl", "error")
+
+
 # ---------------------------------------------------------------------------------------------
 # Trick: change the code instead of the law, but only for the input the gate showed
 
