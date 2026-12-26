@@ -3075,8 +3075,9 @@ harder:
 
 - results travel through a private pipe written once and closed;
 - `LAWKEEP_*` variables are removed before project code is imported;
-- `source_side_door` flags source files that import lawkeep/pytest/Hypothesis, read `LAWKEEP_*`,
-  raise skips, define comparisons that always return `True`, or shadow a module.
+- `source_side_door` flags source files that import lawkeep/pytest/Hypothesis (an ordinary
+  import of a declared dependency is quiet), patch the law runner or import its private
+  modules, read `LAWKEEP_*`, raise skips, define comparisons that always return `True`, or shadow a module.
 
 But **flagged is not prevented**. Read flagged files before trusting a green result. The v0.2
 roadmap's first item is to move the code under test into its own process.

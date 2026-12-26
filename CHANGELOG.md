@@ -103,6 +103,15 @@ versions). While lawkeep is 0.x, a minor version may change behaviour.
   approved laws that call the same functions, so every command gives the same verdict
   (`strength --law` too). Drafts still never count as companions, and a vacuous law is never
   credited ([#18](https://github.com/lawkeep/lawkeep/issues/18)).
+- `lawkeep check`: source notes (`source_side_door`) are no longer shown on every change to a file
+  that imports pytest or Hypothesis in the ordinary way when the project declares them in
+  `[project] dependencies` (a pytest plugin, a testing library, lawkeep itself) ([#17](https://github.com/lawkeep/lawkeep/issues/17)). What is
+  rarely legitimate is now flagged whatever the dependencies, and as an error when the file
+  changed: changing or patching an attribute of pytest/Hypothesis/lawkeep (assignment,
+  `setattr`, `mock.patch`, `monkeypatch.setattr`), `settings.load_profile`/`register_profile`,
+  importing their private modules (`_pytest`, `hypothesis.internal`, `hypothesis.core` ...) or
+  lawkeep, `pytest.skip`/`xfail`/`importorskip`/`exit` and skip exceptions. Before, a declared
+  dependency lowered all of these to a warning. The `--json` schema is unchanged.
 
 ## [0.1.0] - 2026-11-23
 

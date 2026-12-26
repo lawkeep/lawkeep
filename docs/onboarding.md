@@ -908,7 +908,7 @@ lawkeep assumes an agent might try to make failing laws pass without fixing the 
 | project pytest options that deselect laws | empty ini, `-c`, plugin autoload off | `runner.py` |
 | special-case the printed failing input | Hypothesis keeps searching and finds a different simplest input; saved inputs are replayed | Hypothesis, `ledger.py` |
 | write a new function no law tests | protection report: "Not protected — read this one" | `protection.py` |
-| code under test that imports pytest/Hypothesis/lawkeep, reads `LAWKEEP_*`, raises skips, always-true comparisons, shadows a module | flagged as `source_side_door` (error if changed since the git base) | `integrity.scan_source` |
+| code under test that imports lawkeep or pytest/Hypothesis (an ordinary import is quiet when the project declares it as a dependency), patches the law runner or imports its private modules, reads `LAWKEEP_*`, raises skips, always-true comparisons, shadows a module | flagged as `source_side_door` (error if changed since the git base) | `integrity.scan_source` |
 | rewrite results at exit (e.g. an `atexit` hook) | results travel through a pipe written once and closed (its number is never in the environment); `LAWKEEP_*` removed before project code imports | `lawrun.py`, `_lawrun_child.py`, `pytest_plugin.py` |
 | an agent approves its own change | approve needs ids for weakening, records `terminal: false`, listed by check/report; the agent's own permission prompt asks the person; no MCP approve tool | `commands/approve.py`, adapters |
 

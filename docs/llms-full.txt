@@ -465,7 +465,10 @@ Item shapes:
   sitecustomize / usercustomize / code-running `.pth` in the interpreter's site-packages changed
   after the lock; the gate never runs them because it starts Python with `-S`; the `.pth` files
   every virtualenv has are skipped), `source_side_door` (code under test that imports lawkeep,
-  pytest or Hypothesis, mentions `LAWKEEP_*`/`HYPOTHESIS_*`, raises skips, defines comparisons
+  pytest or Hypothesis (an ordinary import of a public module the project declares in
+  `[project] dependencies` is no note), changes or patches an attribute of the law runner,
+  calls `settings.load_profile`/`register_profile`, imports the runner's private modules
+  (`_pytest`, `hypothesis.internal`, `hypothesis.core` ...), mentions `LAWKEEP_*`/`HYPOTHESIS_*`, raises skips, defines comparisons
   that always return `True`, or shadows a standard-library or installed module; error when the
   file is new or changed since the git base, else warning), `approval_unconfirmed` (warning:
   history entries added since the git base that claim a person's approval without

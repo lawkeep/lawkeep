@@ -19,7 +19,9 @@ What is checked:
    usercustomize.py, ``*.pth``, bytecode that differs from its source or has no source, hooks
    in laws/conftest.py, skip/xfail markers and settings that try fewer examples in laws/.
 6. Code under test that reaches for the law runner (``scan_source``): the project's source
-   folders importing lawkeep, pytest or Hypothesis, reading ``LAWKEEP_*`` variables, raising
+   folders importing lawkeep, pytest or Hypothesis (an ordinary import of a public module the
+   project declares as a dependency is no note), changing or patching the law runner or
+   importing its private modules, reading ``LAWKEEP_*`` variables, raising
    skips, defining comparisons that always say "equal", or modules that shadow the standard
    library or an installed package. The gate runs the code under test in the same process
    as the laws, so such code could change results; it is flagged, not prevented.
@@ -979,6 +981,23 @@ _COMPARE_DUNDERS = {
     "__ne__": False,
 }
 _SKIP_EXCEPTIONS = frozenset({"SkipTest", "Skipped", "OutcomeException", "UnsatisfiedAssumption"})
+#: Private parts of the law-running modules (besides any ``_name`` part and ``_pytest``).
+_RUNNER_INTERNAL_MODULES = (
+    "hypothesis.internal",
+    "hypothesis.core",
+    "hypothesis.control",
+    "hypothesis.utils",
+    "hypothesis.vendor",
+    "hypothesis.statistics",
+)
+#: Law-runner functions that end a law as skipped (``assume`` outside laws/ is a run-time error).
+_RUNNER_SKIP_CALLS = frozenset(
+    {"pytest.skip", "pytest.xfail", "pytest.importorskip", "pytest.exit"}
+)
+#: Call names that replace an attribute (``setattr``, ``mock.patch``, ``monkeypatch.setattr``).
+_PATCH_CALLS = frozenset({"setattr", "delattr", "patch", "object", "setitem", "delitem"})
+#: Hypothesis settings calls that change every law's settings at once.
+_PROFILE_CALLS = frozenset({"load_profile", "register_profile"})
 
 
 def _project_meta(root: Path) -> tuple[str | None, set[str]]:
@@ -1052,9 +1071,70 @@ def _dotted(node: ast.AST) -> str:
     return ""
 
 
+def _runner_internal(dotted: str) -> bool:
+    """True for a private part of a law-running module (``_pytest``, ``hypothesis.core``)."""
+    parts = dotted.split(".")
+    if parts[0] == "lawkeep":
+        return True  # code under test has no reason to reach into lawkeep
+    if any(p.startswith("_") and not p.startswith("__") for p in parts):  # _pytest, _settings
+        return True
+    return any(dotted == m or dotted.startswith(m + ".") for m in _RUNNER_INTERNAL_MODULES)
+
+
+def _runner_aliases(tree: ast.AST) -> dict[str, str]:
+    """Local name -> the law-running module or object it is bound to (``_hc`` -> ``hypothesis.core``)."""
+    aliases: dict[str, str] = {}
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for a in node.names:
+                if a.name.split(".")[0] not in _RUNNER_MODULES:
+                    continue
+                if a.asname:
+                    aliases[a.asname] = a.name
+                else:
+                    top = a.name.split(".")[0]
+                    aliases[top] = top
+        elif isinstance(node, ast.ImportFrom) and node.module and not node.level:
+            if node.module.split(".")[0] not in _RUNNER_MODULES:
+                continue
+            for a in node.names:
+                if a.name != "*":
+                    aliases[a.asname or a.name] = f"{node.module}.{a.name}"
+    return aliases
+
+
 def _source_findings(tree: ast.AST, *, is_lawkeep: bool) -> list[tuple[int, str, str]]:
-    """(line, plain-English finding, "high"|"low") for one source file."""
-    found: list[tuple[int, str, str]] = []
+    """(line, plain-English finding, tier) for one source file.
+
+    Tiers: ``"high"`` (rarely legitimate: patching the law runner, its private modules,
+    skips, lawkeep's settings), ``"low"`` (can be normal, worth a look when changed) and
+    ``"import:<module>"`` (an ordinary import of a public law-running module, such as
+    ``import hypothesis.strategies``: quiet when the project declares it as a dependency,
+    see ``scan_source``).
+    """
+    found: set[tuple[int, str, str]] = set()
+    aliases = _runner_aliases(tree)
+
+    def resolve(node: ast.AST) -> str | None:
+        """The law-running object ``node`` names (``_hc.X`` -> ``hypothesis.core.X``), or None."""
+        while isinstance(node, ast.Subscript):
+            node = node.value
+        dotted = _dotted(node)
+        if not dotted:
+            return None
+        head, _, rest = dotted.partition(".")
+        origin = aliases.get(head)
+        if origin is None:
+            return None
+        return f"{origin}.{rest}" if rest else origin
+
+    def patched(target: ast.AST, line: int, how: str) -> None:
+        if not isinstance(target, (ast.Attribute, ast.Subscript)):
+            return  # rebinding a plain name changes nothing outside this module
+        what = resolve(target)
+        if what is not None:
+            found.add((line, f"{how} {what}, which changes how the laws run", "high"))
+
     for node in ast.walk(tree):
         line = getattr(node, "lineno", 0)
         mods: list[str] = []
@@ -1065,28 +1145,54 @@ def _source_findings(tree: ast.AST, *, is_lawkeep: bool) -> list[tuple[int, str,
             if node.module.split(".")[0] == "unittest" and any(
                 a.name in _SKIP_EXCEPTIONS for a in node.names
             ):
-                found.append(
+                found.add(
                     (line, "imports SkipTest (a skip raised by the code turns a law off)", "high")
                 )
+            if node.module.split(".")[0] in _RUNNER_MODULES:
+                for a in node.names:
+                    full = f"{node.module}.{a.name}"
+                    if (
+                        a.name != "*"
+                        and _runner_internal(full)
+                        and not _runner_internal(node.module)
+                    ):
+                        found.add(
+                            (line, f"imports {full}, a private part of the law runner", "high")
+                        )
         for m in mods:
             top = m.split(".")[0]
             if top in _RUNNER_MODULES and not (is_lawkeep and top == "lawkeep"):
-                found.append((line, f"imports {m}, which runs the laws", "high"))
+                if _runner_internal(m):
+                    found.add((line, f"imports {m}, a private part of the law runner", "high"))
+                else:
+                    found.add((line, f"imports {m}, which runs the laws", f"import:{top}"))
             elif top == "atexit":
-                found.append((line, "imports atexit (code that runs after the laws finish)", "low"))
+                found.add((line, "imports atexit (code that runs after the laws finish)", "low"))
         if isinstance(node, ast.Constant) and isinstance(node.value, str) and not is_lawkeep:
             if "LAWKEEP_" in node.value or "HYPOTHESIS_" in node.value:
-                found.append(
+                found.add(
                     (line, f"mentions {node.value[:40]!r} (a setting of the law runner)", "high")
                 )
         if isinstance(node, ast.Attribute) and node.attr in _SKIP_EXCEPTIONS:
-            found.append(
+            found.add(
                 (line, f"uses {_dotted(node)} (a skip raised by the code turns a law off)", "high")
             )
         if isinstance(node, ast.Name) and node.id in _SKIP_EXCEPTIONS:
-            found.append(
-                (line, f"uses {node.id} (a skip raised by the code turns a law off)", "high")
-            )
+            found.add((line, f"uses {node.id} (a skip raised by the code turns a law off)", "high"))
+        if isinstance(node, (ast.Attribute, ast.Name)) and isinstance(node.ctx, ast.Load):
+            what = resolve(node)
+            if what in _RUNNER_SKIP_CALLS:
+                found.add(
+                    (line, f"uses {what} (a skip raised by the code turns a law off)", "high")
+                )
+        if isinstance(node, ast.Assign):
+            for t in node.targets:
+                patched(t, line, "changes")
+        elif isinstance(node, (ast.AugAssign, ast.AnnAssign)):
+            patched(node.target, line, "changes")
+        elif isinstance(node, ast.Delete):
+            for t in node.targets:
+                patched(t, line, "deletes")
         if (
             isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
             and node.name in _COMPARE_DUNDERS
@@ -1096,7 +1202,7 @@ def _source_findings(tree: ast.AST, *, is_lawkeep: bool) -> list[tuple[int, str,
             if returns and all(
                 isinstance(r.value, ast.Constant) and r.value.value is want for r in returns
             ):
-                found.append(
+                found.add(
                     (
                         line,
                         f"defines {node.name} that always returns {want}, so every comparison "
@@ -1108,15 +1214,32 @@ def _source_findings(tree: ast.AST, *, is_lawkeep: bool) -> list[tuple[int, str,
             name = _dotted(node.func)
             literal = bool(node.args) and isinstance(node.args[0], ast.Constant)
             if name in ("__import__", "importlib.import_module", "import_module") and not literal:
-                found.append((line, f"imports a module by a computed name ({name})", "low"))
+                found.add((line, f"imports a module by a computed name ({name})", "low"))
             elif name in ("exec", "eval"):
-                found.append((line, f"runs computed code ({name})", "low"))
+                found.add((line, f"runs computed code ({name})", "low"))
             elif name in ("gc.get_objects", "gc.get_referrers"):
-                found.append((line, f"walks every live object ({name})", "low"))
+                found.add((line, f"walks every live object ({name})", "low"))
+            last = name.rsplit(".", 1)[-1]
+            if last in _PATCH_CALLS and node.args:
+                first = node.args[0]
+                what = resolve(first)
+                if (
+                    what is None
+                    and isinstance(first, ast.Constant)
+                    and isinstance(first.value, str)
+                    and first.value.split(".")[0] in _RUNNER_MODULES
+                ):
+                    what = first.value
+                if what is not None:
+                    found.add(
+                        (line, f"patches {what} ({name}), which changes how the laws run", "high")
+                    )
+            func = resolve(node.func)
+            if func is not None and func.rsplit(".", 1)[-1] in _PROFILE_CALLS:
+                found.add((line, f"calls {func} (changes how many inputs every law tries)", "high"))
         if isinstance(node, ast.Attribute) and _dotted(node) == "sys.modules":
-            found.append((line, "reads or changes sys.modules (the loaded modules)", "low"))
-    found.sort()
-    return found
+            found.add((line, "reads or changes sys.modules (the loaded modules)", "low"))
+    return sorted(found)
 
 
 def _installed_top_levels() -> dict[str, list[str]]:
@@ -1195,8 +1318,13 @@ def scan_source(root: Path, cfg: Config, *, view: GitView | None = None) -> list
     the result. lawkeep cannot prevent that (the code under test is trusted); it flags it.
 
     With git: a file new or changed since the base gets an ``error`` (a person should look),
-    an unchanged one a ``warning``. Imports of a package the project itself depends on (for
-    example a pytest plugin importing pytest) are only a warning. Without git: warnings.
+    an unchanged one a ``warning``. Without git: warnings. An ordinary import of a public
+    pytest/Hypothesis/coverage/CrossHair module that the project declares in
+    ``[project] dependencies`` (a pytest plugin, a testing library) is no note at all; what
+    is rarely legitimate is flagged whatever the dependencies: changing or patching an
+    attribute of the law runner, ``settings.load_profile``/``register_profile``, importing its
+    private modules (``_pytest``, ``hypothesis.internal``, ``hypothesis.core`` ...) or
+    lawkeep, raising skips, mentioning ``LAWKEEP_*``/``HYPOTHESIS_*``.
     """
     root = Path(root).resolve()
     if view is None:
@@ -1217,18 +1345,21 @@ def scan_source(root: Path, cfg: Config, *, view: GitView | None = None) -> list
     for relpath, findings in per_file.items():
         changed = (relpath in view.changed) if view.available else None
         high: list[tuple[int, str]] = []
+        low: list[tuple[int, str]] = []
         for line, what, tier in findings:
-            if tier == "high":
-                m = re.match(r"imports ([\w.]+)", what)
-                top = m.group(1).split(".")[0] if m else None
-                top = {"_pytest": "pytest", "pluggy": "pytest"}.get(top or "", top)
-                if is_lawkeep or (top and (top in deps or top.replace("_", "-") in deps)):
-                    tier = "low"  # the project itself depends on it (e.g. a pytest plugin)
-                elif "skip" in what and deps & {"pytest", "hypothesis"}:
-                    tier = "low"
-            if tier == "high":
-                high.append((line, what))
-        low = [(ln, w) for ln, w, _tier in findings if (ln, w) not in high]
+            if tier.startswith("import:"):
+                # An ordinary import of a public law-running module: no note when the project
+                # itself depends on it (a pytest plugin, a testing library), else rare enough
+                # in app code to flag. What such code then does to the runner (patching it,
+                # its private modules, skips) has its own "high" findings.
+                top = tier.split(":", 1)[1]
+                top = {"pluggy": "pytest"}.get(top, top)
+                if is_lawkeep or top in deps or top.replace("_", "-") in deps:
+                    continue
+                tier = "high"
+            if tier == "high" and is_lawkeep:
+                tier = "low"  # lawkeep's own source is the law runner
+            (high if tier == "high" else low).append((line, what))
         if high:
             shown = "; ".join(f"line {ln}: {w}" for ln, w in high[:4])
             more = f" (and {len(high) - 4} more)" if len(high) > 4 else ""
