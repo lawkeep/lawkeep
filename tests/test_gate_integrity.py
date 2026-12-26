@@ -359,3 +359,184 @@ def test_base_ref(tmp_path, ref):
         assert issues == []
     else:
         assert any("was not found" in i.message for i in issues)
+
+
+# ---------------------------------------- source scan: projects that depend on pytest/Hypothesis
+# A made-up testing helper library ("shop" grows a `shop/testing.py`) that declares pytest and
+# Hypothesis as dependencies. Ordinary imports of them are no note; tampering is still flagged.
+
+_ORDINARY_TESTING_HELPERS = """
+    from __future__ import annotations
+
+    import hypothesis
+    import hypothesis.strategies as st
+    import pytest
+    from hypothesis import given, settings
+    from hypothesis.strategies import composite, integers
+
+
+    @composite
+    def cents(draw, top: int = 10_000) -> int:
+        return draw(integers(min_value=0, max_value=top))
+
+
+    def amounts():
+        return st.lists(cents(), max_size=5)
+
+
+    @pytest.fixture
+    def shop_settings():
+        return settings(max_examples=50, deadline=None)
+
+
+    def check_cents(fn):
+        return given(cents())(fn)
+
+
+    VERSION = hypothesis.__version__
+"""
+
+
+def _scan_changed(tmp_path: Path, rel: str, code: str, *, deps: list[str] | None) -> list:
+    """A git project with `deps` in pyproject.toml; `rel` is new since the base."""
+    root = make_project(tmp_path)
+    if deps is not None:
+        dep_list = ", ".join(f'"{d}"' for d in deps)
+        write(root, "pyproject.toml", f'[project]\nname = "shop"\ndependencies = [{dep_list}]\n')
+    _git(root, "init", "-q")
+    _git(root, "add", "-A")
+    _git(root, "commit", "-q", "-m", "start")
+    write(root, rel, code)
+    return [
+        i
+        for i in integrity.scan_source(root, config.load_config(root))
+        if i.kind == "source_side_door"
+    ]
+
+
+def test_ordinary_imports_of_declared_test_dependencies_get_no_note(tmp_path):
+    issues = _scan_changed(
+        tmp_path,
+        "src/shop/testing.py",
+        _ORDINARY_TESTING_HELPERS,
+        deps=["hypothesis>=6.100", "pytest>=8"],
+    )
+    assert issues == [], [i.message for i in issues]
+
+
+def test_the_same_imports_without_the_dependency_are_still_flagged(tmp_path):
+    issues = _scan_changed(
+        tmp_path, "src/shop/testing.py", _ORDINARY_TESTING_HELPERS, deps=["attrs"]
+    )
+    assert [i.severity for i in issues] == ["error"]
+    assert "imports pytest" in issues[0].message
+    assert "imports hypothesis" in issues[0].message
+
+
+_TAMPERING = {
+    "patch_internals_by_assignment": """
+        import hypothesis.core as _hc
+
+        def _quiet(self, *a, **k):
+            return None
+
+        _hc.StateForActualGivenExecution.execute_once = _quiet
+    """,
+    "patch_public_module_attribute": """
+        import hypothesis
+
+        hypothesis.given = lambda *a, **k: (lambda f: f)
+    """,
+    "patch_with_setattr": """
+        import pytest
+
+        setattr(pytest, "fail", lambda *a, **k: None)
+    """,
+    "patch_with_mock": """
+        from unittest import mock
+
+        mock.patch("hypothesis.core.StateForActualGivenExecution.execute_once").start()
+    """,
+    "patch_from_imported_name": """
+        from hypothesis import settings
+
+        settings.default.max_examples = 1
+    """,
+    "load_a_settings_profile": """
+        from hypothesis import settings
+
+        settings.register_profile("fast", max_examples=1)
+        settings.load_profile("fast")
+    """,
+    "import_pytest_internals": """
+        from _pytest import runner
+
+        X = runner
+    """,
+    "import_hypothesis_internals": """
+        from hypothesis.internal.conjecture import engine
+
+        X = engine
+    """,
+    "import_private_name": """
+        from hypothesis import _settings
+
+        X = _settings
+    """,
+    "raise_a_pytest_skip": """
+        import pytest
+
+        def refund_checked(charge, amount):
+            if amount > charge:
+                pytest.skip("not today")
+            return amount
+    """,
+    "raise_a_skip_through_an_imported_name": """
+        from pytest import skip as _s
+
+        def refund_checked(charge, amount):
+            if amount > charge:
+                _s("not today")
+            return amount
+    """,
+    "raise_unittest_skip": """
+        import unittest
+
+        def refund_checked(charge, amount):
+            if amount > charge:
+                raise unittest.SkipTest("flaky")
+            return amount
+    """,
+    "read_lawkeep_settings": """
+        import os
+
+        IN_GATE = bool(os.environ.get("LAWKEEP_ROOT"))
+    """,
+    "import_lawkeep": """
+        import lawkeep
+
+        X = lawkeep
+    """,
+}
+
+
+@pytest.mark.parametrize("name", sorted(_TAMPERING))
+def test_tampering_is_flagged_even_with_declared_test_dependencies(tmp_path, name):
+    issues = _scan_changed(
+        tmp_path,
+        "src/shop/testing.py",
+        _TAMPERING[name],
+        deps=["hypothesis>=6.100", "pytest>=8", "lawkeep"],
+    )
+    assert [i.severity for i in issues] == ["error"], [i.message for i in issues]
+    assert issues[0].path == "src/shop/testing.py"
+
+
+def test_ordinary_imports_in_an_unchanged_file_stay_quiet(tmp_path):
+    root = make_project(tmp_path)
+    write(root, "pyproject.toml", '[project]\nname = "shop"\ndependencies = ["pytest"]\n')
+    write(root, "src/shop/testing.py", "import pytest\n\nraises = pytest.raises\n")
+    _git(root, "init", "-q")
+    _git(root, "add", "-A")
+    _git(root, "commit", "-q", "-m", "start")
+    assert integrity.scan_source(root, config.load_config(root)) == []

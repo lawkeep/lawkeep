@@ -67,8 +67,22 @@ made impossible.
   runner, so code written to cheat could change the results from inside (for example by patching
   Hypothesis). lawkeep flags source files that import lawkeep, pytest or Hypothesis, read lawkeep's
   settings, raise skips, or shadow a standard-library or installed module, and results travel through
-  a private channel that is closed before your code's clean-up runs. Flagged is not prevented: read
-  flagged files before trusting a green result.
+  a private channel that is closed before your code's clean-up runs. An ordinary import of pytest or
+  Hypothesis is not flagged when your project lists it in `[project] dependencies`; patching them is
+  always flagged. Flagged is not prevented: read flagged files before trusting a green result.
+- **The source scan only reads `import` lines.** It parses your files and never runs them, so it does
+  not see pytest, Hypothesis or lawkeep reached any other way: by a fixed string
+  (`importlib.import_module("hypothesis.core")`), by `getattr(hypothesis, "core")`, or through another
+  module or a computed name (a computed name is a note only when the file changed). Code that does
+  this on purpose is not flagged ([#48](https://github.com/lawkeep/lawkeep/issues/48)).
+- **Pytest plugins and testing libraries get errors for skips.** If your project is itself a pytest
+  plugin or testing library, its own source may call `pytest.skip` / `xfail` / `importorskip` or
+  import `_pytest` on purpose. lawkeep treats these as errors when the file is new or changed since
+  the git base, so `lawkeep check` returns 2 (waiting for a person's decision) on such pull requests
+  until the base moves past the change. A person should look at the flagged lines and confirm they are
+  meant to be there. For type hints, pytest has public names since 7.0 (`pytest.Config`,
+  `pytest.Item`, `pytest.FixtureRequest` ...) that are not flagged. Softer treatment for projects that
+  declare a `pytest11` entry point is planned ([#47](https://github.com/lawkeep/lawkeep/issues/47)).
 - **Approvals record who claimed to approve.** lawkeep cannot check who typed "yes". Approvals made
   without a terminal (for example by an agent after its permission prompt) are recorded as such and
   stay on the `lawkeep approve` list until someone in a terminal confirms or undoes them.
