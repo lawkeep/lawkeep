@@ -20,7 +20,10 @@ gaps. Also powers the protection report (`protection.py`) and `direction`'s plan
 The quick check only swaps functions the law calls by name; the law's own inputs and local
 variables are not names of functions (`_worker.law_source_names`). A one-sided law is not
 flagged when another approved law in the same run catches every broken version it lets through
-(`core._credit_companions`; drafts never count).
+(`core._credit_companions`; drafts never count). The credit does not depend on which laws are
+measured: with `law_ids` (approve screen, `draft`, `propose`, `strength --law`), `core.analyse`
+still maps every law and runs the dumb versions of the asked-for laws' functions through the
+other approved laws too, then reports only the asked-for ones (issue #18).
 
 Gotcha: when two target files define the same law id (an approved law and its draft), result keys are
 `"<law_id>@<file>"`; use `strength.result_for`. The per-run time limit uses SIGALRM (not on Windows).

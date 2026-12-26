@@ -536,9 +536,13 @@ def assemble(
         r.weak_data.extend(_unreached(root, mapping, law))
         r.flags.extend(wflags)
         results.append(r)
-    drafts = {k for k, law in mapping.laws.items() if law.file.startswith("laws/drafts/")}
+    drafts = {k for k, law in mapping.laws.items() if _is_draft(law)}
     _credit_companions(results, one_sided, drafts)
     return results
+
+
+def _is_draft(law: LawMap) -> bool:
+    return law.file.startswith("laws/drafts/")
 
 
 def _credit_companions(
@@ -594,14 +598,28 @@ def analyse(
 ) -> tuple[list[StrengthResult], MapResult, list[str]]:
     root = Path(root).resolve()
     examples = examples_for(cfg, full)
-    mapping = build_map(root, cfg, targets, law_ids=law_ids, examples=examples)
+    # Every law is mapped even when only some are measured: approved laws that are not asked
+    # for may still be companions of the ones that are (see `_credit_companions`), so a draft
+    # gets the same verdict on the approve screen as in `lawkeep strength --drafts`.
+    mapping = build_map(root, cfg, targets, examples=examples)
     notes = list(mapping.notes) + list(mapping.collection_errors)
     assert mapping.index is not None
+    wanted = set(law_ids) if law_ids else None  # empty or None: every law
+    asked = {k for k, law in mapping.laws.items() if wanted is None or law.law_id in wanted}
     quick_plan: dict[str, list[str]] = {}
     bug_plan: dict[str, list[PlantedBug]] = {}
     cache: dict[str, list[PlantedBug]] = {}
+    if quick and cfg.strength.quick_check and wanted is not None:
+        # companions only need the dumb versions of the functions the asked-for laws call
+        called = {n for k in asked for n in mapping.laws[k].direct}
+        for key, law in mapping.laws.items():
+            if key in asked or not law.holds or _is_draft(law):
+                continue
+            shared = [n for n in law.direct if n in called]
+            if shared:
+                quick_plan[key] = shared
     for key, law in mapping.laws.items():
-        if not law.holds:
+        if key not in asked or not law.holds:
             continue
         if quick and cfg.strength.quick_check:
             quick_plan[key] = list(law.direct)
@@ -629,7 +647,8 @@ def analyse(
             notes.append(problem)
         for rec in probe.of_type("worker_error"):
             notes.append(f"lawkeep: {rec.get('message')}")
-    return assemble(root, cfg, mapping, probe, bug_plan), mapping, notes
+    results = [r for r in assemble(root, cfg, mapping, probe, bug_plan) if r.law_id in asked]
+    return results, mapping, notes
 
 
 def uncovered_functions(mapping: MapResult) -> list[str]:
@@ -659,6 +678,8 @@ def run_quick_check(
 
     ``include_drafts=True`` also measures ``laws/drafts/`` (used by ``draft``/``approve``).
     When an approved law and a draft share an id, the result ids are ``"<id>@<file>"``.
+    With ``law_ids`` only those laws are reported, but other approved laws still count as
+    their companions, so the verdict matches a run of every law.
     """
     root = Path(root).resolve()
     results, _mapping, _notes = analyse(

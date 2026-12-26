@@ -293,3 +293,92 @@ def test_examples_have_no_weak_laws(tmp_path, example):
     assert [r.law_id for r in report.laws if r.flags] == [], [
         (r.law_id, r.flags) for r in report.laws if r.flags
     ]
+
+
+# An approved exact-answer law: the companion of a one-sided "never exceeds" law.
+EXACT_REFUND = """
+    from lawkeep import given, law, st
+    from shop.refunds import refund
+
+
+    @law("A refund gives back exactly the amount, or the whole charge when the amount is bigger")
+    @given(charge=st.money(), amount=st.money())
+    def refund_is_exact(charge, amount):
+        expected = amount if amount <= charge else charge
+        assert refund(charge, amount) == expected
+"""
+
+# A one-sided draft: fine only because the exact-answer law above pins down the answer.
+CAPPED_DRAFT = """
+    from lawkeep import given, law, st
+    from shop.refunds import refund
+
+
+    @law("A refund never gives back more than was charged")
+    @given(charge=st.money(), amount=st.money())
+    def refund_stays_capped(charge, amount):
+        assert refund(charge, amount) <= charge
+"""
+
+
+def _one_sided(result) -> list[str]:
+    return [f for f in result.flags if f.startswith("One-sided")]
+
+
+def test_quick_check_of_one_draft_gives_companion_credit_like_strength_drafts(tmp_path):
+    """Issue #18: the approve/draft screens check only the waiting laws; approved companions
+    must still count, so the verdict matches `lawkeep strength --drafts`."""
+    root = make_project(
+        tmp_path, {"laws/exact.py": EXACT_REFUND, "laws/drafts/caps.py": CAPPED_DRAFT}
+    )
+    cfg = config.load_config(root)
+    draft_id = "caps.refund_stays_capped"
+
+    everything = by_id(run_strength(root, cfg, include_drafts=True).laws)[draft_id]
+    assert not _one_sided(everything)
+    assert any("exact.refund_is_exact" in n for n in everything.weak_data)
+
+    only = run_quick_check(root, cfg, law_ids=[draft_id], include_drafts=True)
+    assert [r.law_id for r in only] == [draft_id]  # companions are not reported themselves
+    alone = only[0]
+    assert not _one_sided(alone)
+    assert alone.flags == everything.flags
+    assert any("exact.refund_is_exact" in n for n in alone.weak_data)
+
+
+def test_drafts_never_count_as_companions_in_a_filtered_run(tmp_path):
+    root = make_project(
+        tmp_path,
+        {"laws/drafts/exact.py": EXACT_REFUND, "laws/drafts/caps.py": CAPPED_DRAFT},
+    )
+    cfg = config.load_config(root)
+    # the approved one-sided law, measured alone, gets no credit from the exact-answer draft
+    approved = by_id(run_quick_check(root, cfg, law_ids=["refunds.refund_is_capped"]))
+    assert _one_sided(approved["refunds.refund_is_capped"])
+    approved = by_id(
+        run_quick_check(root, cfg, law_ids=["refunds.refund_is_capped"], include_drafts=True)
+    )
+    assert _one_sided(approved["refunds.refund_is_capped"])
+    # nor does the one-sided draft
+    draft = by_id(
+        run_quick_check(root, cfg, law_ids=["caps.refund_stays_capped"], include_drafts=True)
+    )
+    assert _one_sided(draft["caps.refund_stays_capped"])
+
+
+def test_approve_screen_agrees_with_strength_drafts(tmp_path):
+    """The approve screen grades waiting drafts with the same companion credit."""
+    from lawkeep.commands import approve as approve_cmd
+
+    root = make_project(
+        tmp_path, {"laws/exact.py": EXACT_REFUND, "laws/drafts/caps.py": CAPPED_DRAFT}
+    )
+    cfg = config.load_config(root)
+    items = [it for it in approve_cmd.collect(root, False) if it.kind == "draft"]
+    assert len(items) == 1
+    assert approve_cmd._grade_drafts(root, cfg, items) == []
+    graded = items[0].strength["caps.refund_stays_capped"]
+    assert graded is not None
+    everything = by_id(run_strength(root, cfg, include_drafts=True).laws)
+    assert graded.flags == everything["caps.refund_stays_capped"].flags
+    assert not _one_sided(graded)
