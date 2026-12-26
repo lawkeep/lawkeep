@@ -321,7 +321,12 @@ Item shapes:
   calls `settings.load_profile`/`register_profile`, imports the runner's private modules
   (`_pytest`, `hypothesis.internal`, `hypothesis.core` ...), mentions `LAWKEEP_*`/`HYPOTHESIS_*`, raises skips, defines comparisons
   that always return `True`, or shadows a standard-library or installed module; error when the
-  file is new or changed since the git base, else warning), `approval_unconfirmed` (warning:
+  file is new or changed since the git base, else warning; known effects: a project that is itself
+  a pytest plugin or testing library gets errors, so `check` returns 2, for its own
+  `pytest.skip`/`xfail`/`importorskip` calls and `_pytest` imports in changed files until a person
+  looks and the base moves (softer treatment for `pytest11` projects planned, #47); runner modules
+  reached by a fixed string (`importlib.import_module("hypothesis.core")`), `getattr` or through
+  other modules are not seen (#48)), `approval_unconfirmed` (warning:
   history entries added since the git base that claim a person's approval without
   `details.terminal: true`, unless a later `confirm_approval`/`undo_approval` lists them;
   `details.entries` holds their ids).
