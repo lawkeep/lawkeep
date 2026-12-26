@@ -437,12 +437,13 @@ The interactive terminal flow is tested with the questions answered by the test 
 paths.require_root → config.load_config → integrity.check_integrity   # no code runs
 → runner.run_laws                       # isolated pytest process
 → ledger.add (new failures only, unless --no-save)
+→ history.record_change(add_example)    # records them; skipped (with a note) if unsafe
 → lawchanges.list_pending               # waiting proposals
 → CheckReport(...).finalize()           # fails/error → 1; integrity errors or waiting → 2; else 0
 → output.emit(report, args.json, text=render(...))
 ```
 
-**Reads:** `lawkeep.toml`, `laws/`, `laws.lock`, history, ledger, git. **Writes:** only new lines appended to `laws/failing_examples.jsonl`. It never rewrites `laws.lock`. A skipped law counts as neither holding nor failing; a skip raised *while* a law runs is an error.
+**Reads:** `lawkeep.toml`, `laws/`, `laws.lock`, history, ledger, git. **Writes:** only when it found new failing inputs: new lines appended to `laws/failing_examples.jsonl`, recorded through the history (one `add_example` line in `laws/history.jsonl` and a refreshed `laws.lock`) so deleting them is flagged. A run that saves nothing writes nothing. A skipped law counts as neither holding nor failing; a skip raised *while* a law runs is an error.
 
 ### lawkeep strength
 
@@ -846,9 +847,9 @@ A real line saved by `check` with the planted bug:
 
 Deduplicated by `(law_id, choices)`. Lines without `choices` are shown but cannot be replayed.
 
-> **Known gap**
+> **Note**
 >
-> A failing example that `check` just saved, but that is not yet committed or recorded in `laws.lock`, can still be deleted without a flag. Once committed, git protects it.
+> `check` records the examples it saves (`add_example` in the history, `laws.lock` refreshed), so deleting them is flagged. When it cannot record them (law files changed outside lawkeep, recorded lines already missing, or `add_example = "ask"` before a person approves), it says so; such lines are protected by git only once committed.
 
 ### Proposals
 

@@ -1257,8 +1257,10 @@ Everything else must show up as an unrecorded change later.</p>
 <ul>
 <li>It does not stop a determined agent from editing files. It makes the edit visible.</li>
 <li>It does not authenticate people.</li>
-<li>A failing example that <code>check</code> just saved, before it is committed or recorded in the lock, can
-  still be deleted without a flag. This is a known gap (issue #19).</li>
+<li><code>check</code> records the failing examples it saves (an <code>add_example</code> history line and a refreshed
+  lock), so deleting them is flagged. When it cannot record them (law files changed outside
+  lawkeep, recorded lines already missing, or <code>add_example = "ask"</code> before a person approves) it
+  says so, and those lines are protected by git only once committed.</li>
 <li>Git decides what is "new": once a change is committed locally, a plain <code>check</code> may not show
   it. <code>check --base main</code> or CI still does.</li>
 </ul>
@@ -2204,7 +2206,9 @@ rules exist once; duplicating them is how the old three-way split happened.</p>
 <li><code>integrity.check_integrity(root, cfg, base_ref=args.base)</code> — <strong>no project code runs</strong>.</li>
 <li><code>runner.run_laws(...)</code> — the <code>check</code> mode of <code>lawrun.run</code>.</li>
 <li>If there are new failures and <code>--no-save</code> is not set, append them to
-   <code>laws/failing_examples.jsonl</code> through <code>ledger.add</code>.</li>
+   <code>laws/failing_examples.jsonl</code> through <code>ledger.add</code>, then record them through the history
+   (<code>history.record_change(action="add_example")</code>, which refreshes <code>laws.lock</code>), unless that would
+   hide or accept something else; the outcome is the report's <code>saved_examples</code>.</li>
 <li>Collect pending decisions (<code>lawchanges.list_pending</code>) and the waiting list
    (<code>waiting.collect</code>); detect whether a person is present.</li>
 <li>Build <code>CheckReport</code>, call <code>finalize()</code> (which sets the exit code), set the summary, render
@@ -3022,7 +3026,7 @@ never modified.</p>
 <div class="code-card" data-lang="python"><div class="code-head"><span class="code-lang">python</span><button class="copy-btn" type="button" aria-label="Copy this code">Copy</button></div><div class="codehilite"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">sys</span>
 
 <span class="nd">@pytest</span><span class="o">.</span><span class="n">mark</span><span class="o">.</span><span class="n">skipif</span><span class="p">(</span><span class="n">sys</span><span class="o">.</span><span class="n">version_info</span> <span class="o">&lt;</span> <span class="p">(</span><span class="mi">3</span><span class="p">,</span> <span class="mi">11</span><span class="p">),</span> <span class="n">reason</span><span class="o">=</span><span class="s2">"needs ExceptionGroup"</span><span class="p">)</span>
-<span class="nd">@pytest</span><span class="o">.</span><span class="n">mark</span><span class="o">.</span><span class="n">xfail</span><span class="p">(</span><span class="n">reason</span><span class="o">=</span><span class="s2">"known gap, issue #19"</span><span class="p">)</span>
+<span class="nd">@pytest</span><span class="o">.</span><span class="n">mark</span><span class="o">.</span><span class="n">xfail</span><span class="p">(</span><span class="n">reason</span><span class="o">=</span><span class="s2">"known gap, issue #16"</span><span class="p">)</span>
 <span class="k">def</span><span class="w"> </span><span class="nf">test_something</span><span class="p">():</span>
     <span class="o">...</span>
 </code></pre></div></div>
@@ -4271,8 +4275,6 @@ promise: "never silently", not "cannot".</p>
 <li>mutmut is not wrapped; lawkeep uses its own <code>ast</code> mutator.</li>
 <li>The examples' history was made by <code>examples/make_example_history.py</code>, not by real
   <code>draft</code>/<code>approve</code> runs, so it has no strength evidence and no <code>terminal</code> field.</li>
-<li>A failing example that <code>check</code> just saved, before it is committed or recorded in the lock, can
-  be deleted without a flag (issue #19).</li>
 <li>The <code>results-file</code> fallback in <code>lawrun</code> (non-POSIX) is untested (issue #16).</li>
 <li>A <code>timedelta</code> input is shown as "a timedelta with seconds 5400" rather than "1 hour 30
   minutes" (issue #24, a good first issue).</li>

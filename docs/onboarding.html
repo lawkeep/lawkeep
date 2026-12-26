@@ -669,10 +669,11 @@ The example's <code>unprotected_change.patch</code> adds <code>refund_v2()</code
 <pre><code>paths.require_root → config.load_config → integrity.check_integrity   <span class="c"># no code runs</span>
 → runner.run_laws                       <span class="c"># isolated pytest process</span>
 → ledger.add (new failures only, unless --no-save)
+→ history.record_change(add_example)    <span class="c"># records them; skipped (with a note) if unsafe</span>
 → lawchanges.list_pending               <span class="c"># waiting proposals</span>
 → CheckReport(...).finalize()           <span class="c"># fails/error → 1; integrity errors or waiting → 2; else 0</span>
 → output.emit(report, args.json, text=render(...))</code></pre>
-<p><b>Reads:</b> <code>lawkeep.toml</code>, <code>laws/</code>, <code>laws.lock</code>, history, ledger, git. <b>Writes:</b> only new lines appended to <code>laws/failing_examples.jsonl</code>. It never rewrites <code>laws.lock</code>. A skipped law counts as neither holding nor failing; a skip raised <em>while</em> a law runs is an error.</p>
+<p><b>Reads:</b> <code>lawkeep.toml</code>, <code>laws/</code>, <code>laws.lock</code>, history, ledger, git. <b>Writes:</b> only when it found new failing inputs: new lines appended to <code>laws/failing_examples.jsonl</code>, recorded through the history (one <code>add_example</code> line in <code>laws/history.jsonl</code> and a refreshed <code>laws.lock</code>) so deleting them is flagged. A run that saves nothing writes nothing. A skipped law counts as neither holding nor failing; a skip raised <em>while</em> a law runs is an error.</p>
 </div></details>
 
 <h3 id="cmd-strength">lawkeep strength</h3>
@@ -1116,7 +1117,7 @@ prefix_sha256 = "sha256:…"                  <span class="c"># hash of exactly 
  "law_id": "refunds.refund_never_exceeds_payment",
  "profile": "pr", "ts": "2026-11-22T17:17:13.113745Z", "v": 1}</code></pre>
 <p>Deduplicated by <code>(law_id, choices)</code>. Lines without <code>choices</code> are shown but cannot be replayed.</p>
-<div class="box warn"><span class="t">Known gap</span>A failing example that <code>check</code> just saved, but that is not yet committed or recorded in <code>laws.lock</code>, can still be deleted without a flag. Once committed, git protects it.</div>
+<div class="box warn"><span class="t">Note</span><code>check</code> records the examples it saves (<code>add_example</code> in the history, <code>laws.lock</code> refreshed), so deleting them is flagged. When it cannot record them (law files changed outside lawkeep, recorded lines already missing, or <code>add_example = "ask"</code> before a person approves), it says so; such lines are protected by git only once committed.</div>
 
 <h3>Proposals</h3>
 <p><code>laws/drafts/proposals/&lt;history id&gt;/proposed.py.txt</code> (the complete new law file) and <code>meta.json</code> (<code>history_id</code>, <code>law_id</code>, <code>action</code>, <code>direction</code>, <code>delete</code>, <code>target_file</code>, <code>qualname</code>, <code>base_sha256</code>, <code>proposal_sha256</code>, <code>actor</code>, <code>reason</code>). <code>approve</code> trusts the copy of the hashes in the history, not <code>meta.json</code>.</p>

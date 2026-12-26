@@ -85,6 +85,13 @@ versions). While lawkeep is 0.x, a minor version may change behaviour.
 
 ### Fixed
 
+- `check`: a failing example that `check` had just saved could be deleted without a flag (#19).
+  `check` now records the examples it saves in the law history (`add_example`, which also
+  refreshes `laws.lock`), so deleting them is flagged by the next `check`, by `report` and in CI.
+  When recording would hide or accept something else (law files changed outside lawkeep, recorded
+  lines already missing), the examples are still saved and `check` says they were not recorded;
+  with `add_example = "ask"` the record waits for `lawkeep approve`. The check report's JSON gains
+  an additive `saved_examples` field. A check that saves nothing still writes nothing.
 - GitHub Action: on pull requests from forks the token is read-only, so posting the report comment
   fails with HTTP 403. The comment step now treats that as a warning and still finishes with the
   report in the job summary instead of failing the `laws` job.

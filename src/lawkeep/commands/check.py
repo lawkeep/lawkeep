@@ -7,8 +7,14 @@ process -> save newly found failing examples -> collect pending decisions -> rep
 
 Result codes: 0 all laws hold · 1 some law fails · 2 every law holds but something needs a
 person's decision (an unrecorded law change, a side door, a waiting proposal) · 3 setup problem.
-`check` only reads files, except for appending newly found failing examples to
-laws/failing_examples.jsonl (it never rewrites laws.lock).
+`check` only reads files, except for newly found failing examples: it appends them to
+laws/failing_examples.jsonl and records them through the history (``history.record_change``,
+action ``add_example``), which appends one line to laws/history.jsonl and refreshes laws.lock's
+append-only marks, so deleting them afterwards is flagged (issue #19). When recording would hide
+or accept something else (lines already missing, law files changed outside lawkeep, laws.lock
+rewritten by hand or missing), the examples are still saved but not recorded, and the output
+says so. With ``add_example = "ask"`` the record waits for a person (``lawkeep approve``).
+When nothing new is saved, nothing is written (no laws.lock churn).
 """
 
 from __future__ import annotations
@@ -22,8 +28,8 @@ from typing import TYPE_CHECKING, Any
 from rich.console import RenderableType
 from rich.text import Text
 
-from lawkeep import config, exitcodes, integrity, ledger, output, paths, runner
-from lawkeep.errors import HistoryError
+from lawkeep import config, exitcodes, history, integrity, ledger, lock, output, paths, runner
+from lawkeep.errors import HistoryError, LawkeepError
 from lawkeep.models import CheckReport, LawChange, LawResult, utc_now_iso
 
 if TYPE_CHECKING:
@@ -93,8 +99,8 @@ def _pending(root: Path) -> list[LawChange]:
 
 def _save_new_failures(
     root: Path, outcome: runner.RunOutcome, profile_name: str
-) -> tuple[int, list[str]]:
-    saved = 0
+) -> tuple[dict[str, int], list[str]]:
+    """Append the new failing examples; ``({law_id: lines added}, notes)``."""
     notes: list[str] = []
     by_law: dict[str, int] = {}
     for item in outcome.new_failures:
@@ -110,17 +116,133 @@ def _save_new_failures(
                 profile=profile_name,
             )
             if len(ledger.load(root)) > before:
-                saved += 1
                 by_law[item["law_id"]] = by_law.get(item["law_id"], 0) + 1
         except (OSError, ValueError, KeyError) as exc:
             notes.append(f"Could not save a failing example: {exc}")
-    if saved:
-        laws = ", ".join(sorted(by_law))
-        notes.append(
-            f"lawkeep saved {saved} new failing input(s) in laws/failing_examples.jsonl ({laws}) "
-            f"and will try them again on every check. Commit this file with your change."
-        )
-    return saved, notes
+    return by_law, notes
+
+
+def _why_not_record(root: Path) -> str | None:
+    """Why recording the saved examples now would hide or accept something else (or None).
+
+    ``history.record_change`` rewrites laws.lock from what is on disk, so recording while law
+    files differ from the lock would silently accept those edits, and recording after locked
+    lines went missing would hide that (``record_change`` refuses that case itself too).
+    """
+    try:
+        locked = lock.read_lock(root)
+        if locked is None:
+            return "there is no laws.lock yet (run `lawkeep init`)"
+        if lock.check_append_only(root, locked):
+            return (
+                "lines recorded earlier are missing from laws/history.jsonl or "
+                "laws/failing_examples.jsonl"
+            )
+        changed = lock.diff_against_lock(root).paths()
+        if changed:
+            return (
+                f"law files changed outside lawkeep ({', '.join(changed)}), and recording now "
+                "would accept them"
+            )
+        if history.unexplained_lock_paths(locked, history.read(root)):
+            return "laws.lock was rewritten without lawkeep"
+    except (LawkeepError, OSError) as exc:
+        return f"the law history or laws.lock could not be read ({exc})"
+    return None
+
+
+def _record_saved_examples(
+    root: Path, cfg: config.Config, by_law: dict[str, int], profile_name: str
+) -> tuple[dict[str, Any], list[str]]:
+    """Record newly saved failing examples through the history (issue #19).
+
+    Returns ``(saved_examples, notes)``; ``saved_examples`` is the additive JSON field of the
+    check report: ``saved`` (lines added), ``laws``, ``recorded`` (bool: laws.lock now protects
+    them), ``status`` (``"recorded"`` | ``"waiting"`` | ``"not_recorded"``), ``history_id``,
+    ``permission`` (``add_example``'s value) and ``reason`` (why it was not recorded, or null).
+    """
+    from lawkeep import permissions
+
+    n = sum(by_law.values())
+    laws = sorted(by_law)
+    law_id = ", ".join(laws)
+    decision = permissions.decide(cfg, "add_example", "stricter")
+    info: dict[str, Any] = {
+        "saved": n,
+        "laws": laws,
+        "recorded": False,
+        "status": "not_recorded",
+        "history_id": None,
+        "permission": decision.value,
+        "reason": None,
+    }
+    saved_text = (
+        f"lawkeep saved {n} new failing input(s) in laws/failing_examples.jsonl ({law_id}) "
+        "and will try them again on every check."
+    )
+    details: dict[str, Any] = {
+        "laws": laws,
+        "lines_added": n,
+        "file": "laws/failing_examples.jsonl",
+        "profile": profile_name,
+        "permission_key": decision.key,
+        "evidence": f"{n} new failing input(s) found by `lawkeep check`, tried on every check",
+    }
+    reason = "failing input(s) found by `lawkeep check`; replaying them only adds checks"
+    if not decision.may_apply:
+        try:
+            rec = history.record_change(
+                root,
+                action="add_example",
+                actor="lawkeep",
+                law_id=law_id,
+                direction="stricter",
+                reason=reason,
+                permission_used="ask",
+                status="waiting",
+                details=details,
+            )
+        except (LawkeepError, OSError) as exc:
+            info["reason"] = f"the law history could not be written ({exc})"
+            return info, [
+                f"{saved_text} They are NOT recorded in the law history: {info['reason']}. "
+                "Until they are committed, deleting them would not be flagged."
+            ]
+        info.update(status="waiting", history_id=rec.entry.id)
+        return info, [
+            f"{saved_text} Your settings say new examples need your yes "
+            f'(add_example = "ask"), so recording them in laws.lock waits for a person '
+            f"({rec.entry.id}, `lawkeep approve {rec.entry.id}`). Until then, deleting them "
+            "would not be flagged (git still shows it once they are committed)."
+        ]
+    why = _why_not_record(root)
+    if why is None:
+        try:
+            rec = history.record_change(
+                root,
+                action="add_example",
+                actor="lawkeep",
+                law_id=law_id,
+                direction="stricter",
+                reason=reason,
+                permission_used="auto",
+                details=details,
+            )
+        except (LawkeepError, OSError) as exc:
+            why = str(exc).rstrip(".")
+        else:
+            info.update(recorded=True, status="recorded", history_id=rec.entry.id)
+            return info, [
+                f"{saved_text} They are recorded in the law history ({rec.entry.id}), so "
+                "deleting them is flagged. Commit laws/failing_examples.jsonl, "
+                "laws/history.jsonl and laws.lock with your change."
+            ]
+    info["reason"] = why
+    return info, [
+        f"{saved_text} They were NOT recorded in the law history, because {why}. Until "
+        "a person sorts that out (`lawkeep approve`) and they are recorded or committed, "
+        "deleting them would not be flagged. The result of this check is unchanged."
+    ]
 
 
 def _profile_text(report: CheckReport, results: list[LawResult]) -> str:
@@ -420,6 +542,7 @@ def run(args: argparse.Namespace) -> int:
         profile = dataclasses.replace(profile, backend="crosshair")
 
     issues = integrity.check_integrity(root, cfg, base_ref=getattr(args, "base", None))
+    saved_examples: dict[str, Any] | None = None
     outcome = runner.run_laws(
         root, cfg, profile=profile, law_ids=args.law, timeout=getattr(args, "timeout", None)
     )
@@ -433,8 +556,13 @@ def run(args: argparse.Namespace) -> int:
                 f"(--no-save)."
             )
         else:
-            _, save_notes = _save_new_failures(root, outcome, profile.name)
+            by_law, save_notes = _save_new_failures(root, outcome, profile.name)
             notes += save_notes
+            if by_law:
+                saved_examples, record_notes = _record_saved_examples(
+                    root, cfg, by_law, profile.name
+                )
+                notes += record_notes
     if profile.backend == "crosshair":
         notes.append(
             "CrossHair is experimental. A law marked 'not all paths' held for the paths through "
@@ -462,6 +590,7 @@ def run(args: argparse.Namespace) -> int:
         started_at=started,
         only_laws=only,
         laws_known=known,
+        saved_examples=saved_examples,
     )
     from lawkeep import presence, waiting
 

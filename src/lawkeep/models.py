@@ -341,6 +341,9 @@ class CheckReport(Report):
     #: lawkeep's guess whether a person is there to answer (``presence.detect``).
     person_present: bool | None = None
     person_present_reason: str | None = None
+    #: Failing examples this run saved, and whether they were recorded in the law history
+    #: (``commands.check._record_saved_examples``); null when nothing new was saved. Additive.
+    saved_examples: dict[str, Any] | None = None
 
     def counts(self) -> dict[str, int]:
         out = {s: 0 for s in LAW_STATUSES}
