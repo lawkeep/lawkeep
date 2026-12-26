@@ -30,7 +30,7 @@ jobs:
   laws:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0     # the protection report compares with the base branch
       - uses: lawkeep/lawkeep@v0
@@ -84,7 +84,7 @@ jobs:
   deep:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - id: lawkeep
         uses: lawkeep/lawkeep@v0
         with:
@@ -92,7 +92,7 @@ jobs:
           comment: "false"
           fail-on-broken-laws: "true"
       - if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: lawkeep-nightly
           path: |

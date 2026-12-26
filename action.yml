@@ -12,7 +12,7 @@
 #
 # Usage (see .github/workflows/templates/lawkeep.yml for a full workflow):
 #
-#   - uses: actions/checkout@v4
+#   - uses: actions/checkout@v7
 #     with: { fetch-depth: 0 }          # the protection report diffs against the base branch
 #   - uses: lawkeep/lawkeep@v0          # (this action; newest 0.x release, or pin @v0.1.0)
 #     with:
