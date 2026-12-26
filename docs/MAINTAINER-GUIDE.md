@@ -847,7 +847,7 @@ learn where they are.
 
 ## 3.1 What you need
 
-- **Python 3.10+**. The repository is developed on 3.12 (`.python-version`).
+- **Python 3.10+**. The repository is developed on 3.13 (`.python-version`).
 - **uv** — the package and environment manager the project uses. `uv run X` runs `X` inside the
   project's environment. Install it from https://docs.astral.sh/uv/ if needed.
 - **git** — used by the protection report, the integrity check and the release process.
@@ -3032,7 +3032,7 @@ commit starts that commit's old release workflow.
 - Extras: `deep` (crosshair-tool, hypothesis-crosshair), `mcp` (`mcp>=1.2`), `mutation`
   (`mutmut>=3.0`).
 - Dev group: pytest, ruff, pyright, tomli (and pre-commit on 3.11+).
-- Docs group: Sphinx, Furo, MyST (Python ≥3.11.5 only).
+- Docs group: Sphinx, Furo, MyST (Python ≥3.13 only).
 - Python support: 3.10+; CI tests 3.10, 3.12, 3.13 on Linux.
 
 ## 8.8 Pre-commit

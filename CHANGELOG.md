@@ -118,6 +118,16 @@ versions). While lawkeep is 0.x, a minor version may change behaviour.
   ([#47](https://github.com/lawkeep/lawkeep/issues/47)); runner modules reached by a fixed
   string or `getattr` are still not seen ([#48](https://github.com/lawkeep/lawkeep/issues/48)).
 
+### Security
+
+- The workflows of the lawkeep repository pin every third-party action to a full commit SHA (with the
+  version in a comment; Dependabot keeps them current) instead of a movable tag. The protected
+  `lawkeep.yml` follows once a person changes it.
+- The docs website is built with docutils 0.23.2, which fixes GHSA-c3cf-rq9c-2hg9 and
+  GHSA-v94f-35v7-v735. This needs Sphinx 9.2 and so Python 3.13, now the repository's default
+  (`.python-version`). The lawkeep package never depended on docutils and still supports
+  Python 3.10+.
+
 ## [0.1.0] - 2026-11-23
 
 First real release (0.0.1 was a name placeholder). Status: **alpha**, see README → "Known limits".
