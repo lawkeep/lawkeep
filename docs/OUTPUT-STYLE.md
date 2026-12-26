@@ -36,7 +36,8 @@ what do I do?**
    "a sample charge that lawkeep made up for testing", plus a tip to add descriptions). Never
    show generator code such as `st.charges()`. Show input *values* in words too
    (`src/lawkeep/readable.py`): "charge: a charge of $0.25 with no discount code", "$" only
-   for money-like names, "none"/"no <field>" for `None`, numbered parts for tuples of objects.
+   for money-like names, "none"/"no <field>" for `None`, durations for `timedelta` calls
+   ("1 hour 30 minutes"), numbered parts for tuples of objects.
    When lawkeep is unsure, it shows the raw value; `--details` and `--json` always keep it.
 10. **Say failures in words.** Not `assert 0.26 == 0.25` but "The law expected 0.25, but the
     code gave 0.26." (also "at most", "at least", "less than", "more than", "something other

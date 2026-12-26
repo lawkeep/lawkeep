@@ -10,8 +10,8 @@ The lawkeep Python package (v0.1). `docs/ARCHITECTURE.md` is the code contract; 
   for human output: verdict banner, panels, tables, warnings, next step, yes/no; plain text when
   not a terminal, in CI or with `NO_COLOR`), `explain.py` (the shared plain-English sentences
   about laws: "works with your current code", strong/weak, example tables, recommendations),
-  `readable.py` (input values in words: "a charge of $0.25 with no discount code"; parses
-  with `ast`, never runs anything, returns None when unsure),
+  `readable.py` (input values in words: "a charge of $0.25 with no discount code"; plain
+  durations for `timedelta` calls; parses with `ast`, never runs anything, returns None when unsure),
   `exitcodes.py` (0 hold, 1 fail, 2 waiting, 3 setup), `errors.py`, `cli.py`.
 - **Law-running core (one way to run laws):** `lawrun.py` (parent side: the isolated
   `python -I -S -B` command through `_boot.py`, the scrubbed environment, the request sent on

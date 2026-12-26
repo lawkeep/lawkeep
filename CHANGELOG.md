@@ -10,6 +10,8 @@ versions). While lawkeep is 0.x, a minor version may change behaviour.
 
 ### Added
 
+- Plain-word durations for `timedelta` inputs in example tables (for example `timedelta(seconds=5400)`
+  shows as "1 hour 30 minutes").
 - A logo for the project: an open-book shield with a bright green checkmark. It is used in the
   README and on PyPI (the full lockup), as the docs website's sidebar logo and favicon (the
   icon-only mark), and as the GitHub social preview (`1280x640`). The assets live in
@@ -77,6 +79,9 @@ versions). While lawkeep is 0.x, a minor version may change behaviour.
 
 ### Fixed
 
+- GitHub Action: on pull requests from forks the token is read-only, so posting the report comment
+  fails with HTTP 403. The comment step now treats that as a warning and still finishes with the
+  report in the job summary instead of failing the `laws` job.
 - Guard: the "confirm `lawkeep approve`" question now appears only when a command actually runs
   `lawkeep approve` (also through `uv run`, `python -m lawkeep`, `bash -c`, `xargs` or Python's
   `subprocess`), not when the words only appear in text such as a here-document, a commit
