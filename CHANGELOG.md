@@ -96,6 +96,13 @@ versions). While lawkeep is 0.x, a minor version may change behaviour.
   item (for example "Loosen “…” → “…” (looser: protects less)", "Add new law “…”", "REJECT: …"),
   or says plainly when lawkeep cannot tell. Codex's rules-file prompt uses the same plain words.
 - CI: the planted-bug step now captures the gate's expected exit code under `bash -e`.
+- Strength: the approve screen, `lawkeep draft` and `lawkeep propose` measure only the waiting
+  or proposed laws, and so judged a one-sided law alone, while `lawkeep strength --drafts`
+  credited it when an approved exact-answer law (its companion) catches every broken version it
+  lets through. A quick check of some laws now also runs the dumb versions through the other
+  approved laws that call the same functions, so every command gives the same verdict
+  (`strength --law` too). Drafts still never count as companions, and a vacuous law is never
+  credited ([#18](https://github.com/lawkeep/lawkeep/issues/18)).
 
 ## [0.1.0] - 2026-11-23
 
