@@ -28,6 +28,15 @@
   resources; light/dark via CSS variables. Written 2026-11-22 against the uncommitted v0.1 code
   (its last section lists what was not verified); section 3b "Long runs without a person"
   added 2026-11-23. Update it when commands, formats or modules change.
+- `MAINTAINER-GUIDE.md`: a standalone handbook for the project's maintainer. It covers the
+  product and concepts, a code tour, a from-zero pytest/Hypothesis primer, the test suite and
+  fixtures, recipes for common changes, CI/release, known limits, and a detailed future-scope
+  chapter. Unlike `onboarding.md`, it is **not generated**. Keep it current when commands,
+  formats, tests or the roadmap change; it points to the code and the other docs rather than
+  duplicating every signature.
+- `MAINTAINER-GUIDE.html`: a self-contained HTML edition of the handbook (sidebar, search,
+  light/dark theme, print styles; no external assets). It is generated from the Markdown and is
+  not the source of truth: update the Markdown, then rebuild the HTML.
 
 Conventions: plain English, concrete examples, honest wording (never "proven" below L4; the promise
 is "the AI never changes your laws silently; weakening needs your yes").

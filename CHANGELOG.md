@@ -14,6 +14,11 @@ versions). While lawkeep is 0.x, a minor version may change behaviour.
   README and on PyPI (the full lockup), as the docs website's sidebar logo and favicon (the
   icon-only mark), and as the GitHub social preview (`1280x640`). The assets live in
   `docs/site/_static/`.
+- `docs/MAINTAINER-GUIDE.md`, a standalone handbook for the project's maintainer: the product
+  and concepts, a code tour, a from-zero pytest/Hypothesis primer, the test suite and fixtures,
+  recipes for common changes, CI/release, known limits and a detailed future-scope chapter; plus
+  `docs/MAINTAINER-GUIDE.html`, a self-contained HTML edition with navigation, search,
+  light/dark themes and print styles.
 - `CONTRIBUTING.md` with the project's naming conventions (branches, Conventional Commits, pull
   requests, versions, tags, releases, changelog), a pull request template, `SECURITY.md` and
   Dependabot updates for GitHub Actions and Python dependencies.
