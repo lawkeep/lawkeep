@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import io
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -11,6 +12,15 @@ from pathlib import Path
 import pytest
 
 from lawkeep import cli, history
+
+
+@pytest.fixture(autouse=True)
+def _no_global_git_config(monkeypatch):
+    """Ignore the developer's global and system git config: lawkeep installs the pre-commit hook
+    where ``core.hooksPath`` points, so a global ``core.hooksPath`` would send these tests'
+    hooks into the developer's own hooks folder (and fail the tests that look in .git/hooks)."""
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", os.devnull)
+    monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
 
 
 def make_project(tmp_path: Path, *, git: bool = False) -> Path:

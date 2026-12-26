@@ -15,7 +15,7 @@ still need to read.
 
 :::{note}
 **Status: lawkeep 0.1.0 is released on [PyPI](https://pypi.org/project/lawkeep/) (Alpha).**
-It works with Python 3.10 and newer, on Linux and macOS (macOS is untested; Windows is not
+It works with Python 3.10 and newer, on Linux and macOS (Windows is not
 supported). Commands and file formats may still change. Read the
 [known limits](faq.md#known-limits) before you rely on it.
 :::

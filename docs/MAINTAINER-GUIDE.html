@@ -617,7 +617,7 @@ html[data-theme="dark"] .codehilite .il { color: #AE81FF } /* Literal.Number.Int
       <div class="chips">
         <span class="chip"><strong>v0.1.0</strong> Alpha</span>
         <span class="chip">Python 3.10+</span>
-        <span class="chip">Linux · macOS untested</span>
+        <span class="chip">Linux · macOS</span>
         <span class="chip">Apache-2.0</span>
         <span class="chip">code at <strong>88a5e3b</strong></span>
       </div>
@@ -643,7 +643,7 @@ html[data-theme="dark"] .codehilite .il { color: #AE81FF } /* Literal.Number.Int
 <li>The repository's own <code>AGENTS.md</code> says the suite has <strong>about 817 tests</strong> and takes about
   <strong>9 minutes</strong> on Python 3.12 / Linux. Other files say 6–7 minutes and older counts
   (782, 542); those are stale. Run <code>uv run pytest --collect-only -q</code> to get today's number.</li>
-<li>CI runs on Python 3.10, 3.12 and 3.13 on Linux. macOS was never tested. Windows is not
+<li>CI runs on Python 3.10, 3.12 and 3.13 on Linux, and on Python 3.12 on macOS. Windows is not
   supported.</li>
 <li>The Codex, Cursor and Copilot adapters have been checked against their docs and simulated
   hook payloads, but have <strong>not</strong> been run inside the real agents. Only Claude Code was run
@@ -3487,7 +3487,8 @@ and temp files.</p>
     <span class="o">...</span>
 </code></pre></div></div>
 
-<p>There are no Windows/macOS skips; the suite is not run there. If you add platform-specific code,
+<p>There are no Windows/macOS skips: the suite passes unchanged on macOS (CI job
+<code>tests (macOS, Python 3.12)</code>) and is not run on Windows. If you add platform-specific code,
 add a skip with a clear reason and update the docs.</p>
 <h2 id="68-the-cheating-test-suite">6.8 The cheating test suite<a class="anchor" href="#68-the-cheating-test-suite" aria-label="Link to this section">#</a></h2>
 <p>This is the most important suite for the product's promise. It lives in <code>tests/tamper/</code> and has
@@ -3640,7 +3641,7 @@ uv<span class="w"> </span>run<span class="w"> </span>python<span class="w"> </sp
 <ul>
 <li><strong>Windows</strong> is not supported or tested. Hooks and the MCP launcher are POSIX <code>sh</code>; the
   strength timer uses <code>SIGALRM</code>; the results pipe is POSIX-only.</li>
-<li><strong>macOS</strong> was never tested. CI is Linux only.</li>
+<li><strong>macOS</strong> is tested in CI on Python 3.12 only (<code>macos-latest</code>); the Linux jobs cover 3.10–3.13.</li>
 <li><strong>Codex, Cursor and Copilot</strong> adapters have not been run inside the real agents.</li>
 <li><strong>The GitHub Action</strong> has not been run on GitHub for end users; the repository has an
   action self-test in CI, but the remote behavior (comments, fork tokens) is not fully verified.</li>
@@ -4253,7 +4254,7 @@ promise: "never silently", not "cannot".</p>
 <ul>
 <li><strong>Windows is not supported.</strong> Hooks and the MCP launcher are POSIX <code>sh</code>; the strength timer uses
   <code>SIGALRM</code>; the results pipe is POSIX-only.</li>
-<li><strong>macOS was never tested.</strong> The code is probably portable, but CI is Linux only.</li>
+<li><strong>macOS is tested on Python 3.12 only</strong> (CI job <code>tests (macOS, Python 3.12)</code>).</li>
 <li><strong>Python 3.10, 3.12, 3.13</strong> are tested; 3.11 is supported by the metadata but not in CI.</li>
 </ul>
 <h3 id="agent-limits">Agent limits<a class="anchor" href="#agent-limits" aria-label="Link to this section">#</a></h3>
@@ -4354,7 +4355,7 @@ promise: "never silently", not "cannot".</p>
 <tr>
 <td>Windows/macOS</td>
 <td>user reach</td>
-<td>document Linux/macOS; issue #14/#15</td>
+<td>Linux and macOS in CI; Windows: issue #14</td>
 </tr>
 <tr>
 <td>Upstream changes</td>
@@ -4858,7 +4859,6 @@ a task set, a runner and a write-up. Until they exist, the public claim should s
 must say "not run in the real agent".</p>
 <h3 id="platform">Platform<a class="anchor" href="#platform" aria-label="Link to this section">#</a></h3>
 <ul>
-<li>Issue #15: run the test suite on macOS.</li>
 <li>Issue #14: Windows support. This is a larger change (POSIX hooks, <code>SIGALRM</code>, the results pipe).
   Do not promise it until it is tested.</li>
 </ul>

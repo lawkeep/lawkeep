@@ -91,7 +91,7 @@ passed for merging.
 
 | Job | Runs when the PR changes |
 | --- | --- |
-| `tests (Python 3.10)`, `tests (Python 3.12)`, `tests (Python 3.13)`, `example projects through the gate`, `lawkeep action on examples/billing` | code: `src/`, `tests/`, `examples/`, `laws/`, `scripts/`, `.github/workflows/`, `lawkeep.toml`, `laws.lock`, `pyproject.toml`, `uv.lock`, `action.yml`, `.pre-commit-config.yaml` |
+| `tests (Python 3.10)`, `tests (Python 3.12)`, `tests (Python 3.13)`, `tests (macOS, Python 3.12)`, `example projects through the gate`, `lawkeep action on examples/billing` | code: `src/`, `tests/`, `examples/`, `laws/`, `scripts/`, `.github/workflows/`, `lawkeep.toml`, `laws.lock`, `pyproject.toml`, `uv.lock`, `action.yml`, `.pre-commit-config.yaml` |
 | `docs site` | docs: `docs/`, `README.md`, `CHANGELOG.md`, `CONTRIBUTING.md`, `SECURITY.md`, or a file the docs are built from (`src/`, `scripts/`, `action.yml`, `pyproject.toml`, `uv.lock`, `.github/workflows/`) |
 | `lint` (ruff, pyright, generated docs up to date) | code or docs |
 | `dependency review` | a dependency manifest (`pyproject.toml`, `uv.lock`, ...), `action.yml` or a workflow |

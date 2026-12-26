@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -16,6 +17,15 @@ if sys.version_info >= (3, 11):
     import tomllib
 else:  # pragma: no cover
     import tomli as tomllib
+
+
+@pytest.fixture(autouse=True)
+def _no_global_git_config(monkeypatch):
+    """Ignore the developer's global and system git config: lawkeep installs the pre-commit hook
+    where ``core.hooksPath`` points, so a global ``core.hooksPath`` would send these tests'
+    hooks into the developer's own hooks folder (and fail the tests that look in .git/hooks)."""
+    monkeypatch.setenv("GIT_CONFIG_GLOBAL", os.devnull)
+    monkeypatch.setenv("GIT_CONFIG_NOSYSTEM", "1")
 
 
 def git_init(root: Path) -> None:
@@ -73,6 +83,15 @@ def test_pre_commit_hook_installed_once(tmp_path):
     assert text.startswith("#!/bin/sh") and "lawkeep hook pre-commit" in text
     assert base.install_pre_commit_hook(tmp_path, base.InstallResult("shared")) == "unchanged"
     assert hook.read_text() == text
+
+
+def test_pre_commit_hook_follows_core_hooks_path(tmp_path):
+    """The hook goes where git will run it: the folder ``core.hooksPath`` names, if set."""
+    git_init(tmp_path)
+    subprocess.run(["git", "-C", str(tmp_path), "config", "core.hooksPath", "githooks"], check=True)
+    assert base.install_pre_commit_hook(tmp_path, base.InstallResult("shared")) == "created"
+    assert (tmp_path / "githooks" / "pre-commit").is_file()
+    assert not (tmp_path / ".git" / "hooks" / "pre-commit").exists()
 
 
 def test_pre_commit_hook_added_to_existing_shell_hook(tmp_path):

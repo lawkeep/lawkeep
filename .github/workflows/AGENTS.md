@@ -2,7 +2,8 @@
 
 CI for the lawkeep repository itself (see `README.md` here for the table).
 
-- `ci.yml`: tests on Python 3.10 / 3.12 / 3.13, ruff (on `src`, `tests`, `scripts`), pyright and
+- `ci.yml`: tests on Python 3.10 / 3.12 / 3.13 on Linux and on Python 3.12 on macOS
+  (`macos-latest`, job `tests (macOS, Python 3.12)`, not a required check), ruff (on `src`, `tests`, `scripts`), pyright and
   the generated-docs drift check `scripts/build_llms_docs.py --check` (the `lint` job; pyright's
   version comes from `uv.lock` through `uv sync --locked`), the docs website build (job
   `docs site`: `uv sync --locked --group docs`, `sphinx-build -W --keep-going`, then a
@@ -22,7 +23,7 @@ CI for the lawkeep repository itself (see `README.md` here for the table).
   | Job | Runs when |
   | --- | --- |
   | `lint` (ruff, pyright, generated-docs drift check) | `code` or `docs` |
-  | `tests (Python 3.10/3.12/3.13)`, `example projects through the gate`, `lawkeep action on examples/billing` | `code` |
+  | `tests (Python 3.10/3.12/3.13)`, `tests (macOS, Python 3.12)`, `example projects through the gate`, `lawkeep action on examples/billing` | `code` |
   | `docs site` | `docs` |
 
   Pushes to `main` and `workflow_dispatch` runs always run every job. Gotchas: jobs are skipped
@@ -30,8 +31,8 @@ CI for the lawkeep repository itself (see `README.md` here for the table).
   check); never add workflow-level `paths:`/`paths-ignore:` to a workflow with required checks, or
   the checks wait forever. Never skip a **matrix** job with `if:` either: GitHub then reports one
   check named `tests (Python ${{ matrix.python-version }})` and the per-version required checks
-  never report; that is why the tests are three jobs (`test-py310`, `test-py312`, `test-py313`)
-  sharing their steps through a YAML anchor (`&test-steps`). Each `if:` is
+  never report; that is why the tests are separate jobs (`test-py310`, `test-py312`, `test-py313`,
+  `test-macos-py312`) sharing their steps through a YAML anchor (`&test-steps`). Each `if:` is
   `!cancelled() && needs.changes.outputs.<kind> != 'false'`,
   so if the `changes` job fails the jobs run instead of being skipped (fail open). When a new kind
   of file starts to matter to a job (a new folder, a file the docs build reads), add it to the

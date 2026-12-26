@@ -14,7 +14,7 @@ the parts you need now, and come back to the rest as reference.
 > - The repository's own `AGENTS.md` says the suite has **about 817 tests** and takes about
 >   **9 minutes** on Python 3.12 / Linux. Other files say 6–7 minutes and older counts
 >   (782, 542); those are stale. Run `uv run pytest --collect-only -q` to get today's number.
-> - CI runs on Python 3.10, 3.12 and 3.13 on Linux. macOS was never tested. Windows is not
+> - CI runs on Python 3.10, 3.12 and 3.13 on Linux, and on Python 3.12 on macOS. Windows is not
 >   supported.
 > - The Codex, Cursor and Copilot adapters have been checked against their docs and simulated
 >   hook payloads, but have **not** been run inside the real agents. Only Claude Code was run
@@ -2401,7 +2401,8 @@ def test_deep_check():
     ...
 ```
 
-There are no Windows/macOS skips; the suite is not run there. If you add platform-specific code,
+There are no Windows/macOS skips: the suite passes unchanged on macOS (CI job
+`tests (macOS, Python 3.12)`) and is not run on Windows. If you add platform-specific code,
 add a skip with a clear reason and update the docs.
 
 ## 6.8 The cheating test suite
@@ -2569,7 +2570,7 @@ The suite is strong but not complete. Known gaps as of this commit:
 
 - **Windows** is not supported or tested. Hooks and the MCP launcher are POSIX `sh`; the
   strength timer uses `SIGALRM`; the results pipe is POSIX-only.
-- **macOS** was never tested. CI is Linux only.
+- **macOS** is tested in CI on Python 3.12 only (`macos-latest`); the Linux jobs cover 3.10–3.13.
 - **Codex, Cursor and Copilot** adapters have not been run inside the real agents.
 - **The GitHub Action** has not been run on GitHub for end users; the repository has an
   action self-test in CI, but the remote behavior (comments, fork tokens) is not fully verified.
@@ -3129,7 +3130,7 @@ promise: "never silently", not "cannot".
 
 - **Windows is not supported.** Hooks and the MCP launcher are POSIX `sh`; the strength timer uses
   `SIGALRM`; the results pipe is POSIX-only.
-- **macOS was never tested.** The code is probably portable, but CI is Linux only.
+- **macOS is tested on Python 3.12 only** (CI job `tests (macOS, Python 3.12)`).
 - **Python 3.10, 3.12, 3.13** are tested; 3.11 is supported by the metadata but not in CI.
 
 ### Agent limits
@@ -3190,7 +3191,7 @@ Ask these questions in order:
 | Too many false positives | people ignore flags | tune severity; issue #17 |
 | Bus factor of one | project stalls | docs (this handbook, onboarding, PLAN, ARCHITECTURE); small issues; tests |
 | Unverified agents | user trust | say plainly what was run; issues #11–#13 |
-| Windows/macOS | user reach | document Linux/macOS; issue #14/#15 |
+| Windows/macOS | user reach | Linux and macOS in CI; Windows: issue #14 |
 | Upstream changes | breakage | pin versions in `uv.lock`; thin wrappers; CI |
 | Docs drift | wrong guidance | generated docs + drift checks; update in the same PR |
 | Security reports in public | leak | `SECURITY.md`, private advisories |
@@ -3659,7 +3660,6 @@ must say "not run in the real agent".
 
 ### Platform
 
-- Issue #15: run the test suite on macOS.
 - Issue #14: Windows support. This is a larger change (POSIX hooks, `SIGALRM`, the results pipe).
   Do not promise it until it is tested.
 

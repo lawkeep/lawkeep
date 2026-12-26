@@ -14,6 +14,14 @@ lint: `uv run ruff check src tests && uv run ruff format --check src tests`; typ
   Python processes. Run one file while working, the whole suite before you finish.
 - Tests run with `--import-mode=importlib` and there is no shared `conftest.py`: put helpers in your
   own test file.
+- Git config: tests that run `lawkeep init` (or install the pre-commit hook) in a temporary git
+  repository set `GIT_CONFIG_GLOBAL=/dev/null` and `GIT_CONFIG_NOSYSTEM=1` with an autouse fixture
+  (`_no_global_git_config` in `test_adapters_install.py`, `test_adapters_init.py`,
+  `test_adapters_hook.py`): lawkeep follows `core.hooksPath`, so a developer's global hooks
+  folder would otherwise receive the hook. Copy that fixture into any new test file that does the
+  same.
+- Platforms: the suite runs on Linux (3.10, 3.12, 3.13) and macOS (3.12) in CI, with no
+  platform skips.
 - Use `tmp_path` copies only. Never run a lawkeep command that changes files with this
   repository as the project: lawkeep checks itself here (root `laws/`, `laws.lock`; see
   `AGENTS.md` → "Current state"), so a test that ran `init`, `propose` or `approve` here would

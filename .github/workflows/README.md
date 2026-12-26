@@ -2,7 +2,7 @@
 
 | File | Runs in this repository? | What it does |
 | --- | --- | --- |
-| `ci.yml` | yes, on pushes to `main` (every job) and pull requests (only the jobs whose files the change touches; see `AGENTS.md` here) | Tests (Python 3.10, 3.12, 3.13, including the cheating test suite), ruff, pyright (type check), the generated-docs drift check, the docs website build (job `docs site`, with a non-blocking link check), both example projects through `lawkeep check`, each planted bug failing the gate, and a self-test of `action.yml` on `examples/billing`. |
+| `ci.yml` | yes, on pushes to `main` (every job) and pull requests (only the jobs whose files the change touches; see `AGENTS.md` here) | Tests (Python 3.10, 3.12, 3.13 on Linux and Python 3.12 on macOS, including the cheating test suite), ruff, pyright (type check), the generated-docs drift check, the docs website build (job `docs site`, with a non-blocking link check), both example projects through `lawkeep check`, each planted bug failing the gate, and a self-test of `action.yml` on `examples/billing`. |
 | `lawkeep.yml` | yes, on pull requests, pushes to `main` and nightly | lawkeep checking its own laws (the root `laws/`), with the action and package from this checkout. Installed by `lawkeep init`; protected by `laws.lock`. |
 | `nightly.yml` | yes, nightly | `lawkeep check --profile deep` on both examples; uploads the report and any newly saved failing examples. |
 | `dependency-review.yml` | yes, on pull requests that change a dependency manifest, `action.yml` or a workflow (skipped otherwise) | Fails if a change adds a dependency with a known high-severity vulnerability. |

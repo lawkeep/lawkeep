@@ -59,6 +59,9 @@ versions). While lawkeep is 0.x, a minor version may change behaviour.
   `actions/upload-artifact@v7` (was `@v4`). The README, the CI guide, the action's usage comment
   and `llms-full.txt` show the same versions. Existing workflows keep working; update the
   `uses:` lines by hand to stop GitHub's Node 20 deprecation warning.
+- CI now also runs the test suite on macOS (job `tests (macOS, Python 3.12)` on
+  `macos-latest`, when code changed; not a required check). The docs no longer call macOS
+  untested.
 - `check --law` now suggests the closest law id when an id is mistyped.
 - CI on pull requests runs only what the change touches: a first job (`changes`) lists the
   changed files; the tests (Python 3.10, 3.12, 3.13), both example projects through the gate and
@@ -117,6 +120,10 @@ versions). While lawkeep is 0.x, a minor version may change behaviour.
   imports in changed files until a person looks
   ([#47](https://github.com/lawkeep/lawkeep/issues/47)); runner modules reached by a fixed
   string or `getattr` are still not seen ([#48](https://github.com/lawkeep/lawkeep/issues/48)).
+- Tests: the tests that run `lawkeep init` in a temporary git repository ignore the developer's
+  global and system git config. A global `core.hooksPath` made them look for the pre-commit hook
+  in the wrong folder (5 failures) and could have written the hook into the developer's own
+  hooks folder.
 
 ## [0.1.0] - 2026-11-23
 
