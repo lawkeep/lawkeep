@@ -300,6 +300,28 @@ def test_start_failure_is_a_setup_problem(tmp_path, monkeypatch):
         core.run_worker(root, config.load_config(root), ["laws/isolation.py"], {"kind": "map"})
 
 
+@pytest.mark.parametrize("mode", ["check", "strength", "probe"])
+def test_results_file_channel_when_pipes_are_unavailable(tmp_path, monkeypatch, mode):
+    monkeypatch.setattr(lawrun, "pipe_supported", lambda: False)
+    root = make_project(tmp_path)
+    statuses = RUNNERS[mode](root)
+    assert statuses["isolation.runs_isolated"].startswith("holds"), statuses
+    seed = statuses["isolation.hash_seed_is_fixed"]
+    assert seed.startswith("fails" if mode == "check" else "holds"), statuses
+
+
+def test_run_capture_without_results_channel_is_a_clear_error(tmp_path, monkeypatch):
+    monkeypatch.setattr(lawrun, "pipe_supported", lambda: False)
+    with pytest.raises(ValueError, match="No results channel is available"):
+        lawrun.run_capture(
+            lawrun.python_command(tmp_path / "pyc"),
+            cwd=tmp_path,
+            env=lawrun.clean_env(),
+            request={"mode": "check"},
+            results_file=None,
+        )
+
+
 def test_no_lawkeep_variable_reaches_the_child_environment(monkeypatch):
     monkeypatch.setenv("LAWKEEP_EXTRA_SYS_PATH", "/x")
     monkeypatch.setenv("LAWKEEP_RESULTS_FD", "7")
